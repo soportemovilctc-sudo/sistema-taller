@@ -19,6 +19,7 @@
   <form method="get" action="/compras" style="display:flex; gap:12px; flex-wrap:wrap; align-items:center; margin-bottom:12px;">
     <input type="search" name="q" value="{{ q }}" placeholder="Buscar por número o proveedor" style="flex:1 1 260px; min-width:0;">
     {% if estado %}<input type="hidden" name="estado" value="{{ estado }}">{% endif %}
+    {% if q or estado %}<a href="/compras?limpiar=1" class="btn btn-outline btn-sm" title="Quitar la búsqueda y el filtro">✕ Limpiar</a>{% endif %}
     <div class="m-chips">
       <a class="m-chip {{ 'on' if not estado else '' }}" href="/compras?q={{ q|urlencode }}">Todas</a>
       <a class="m-chip {{ 'on' if estado == 'abiertas' else '' }}" href="/compras?estado=abiertas&q={{ q|urlencode }}">Por recibir</a>

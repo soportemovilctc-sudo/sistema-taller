@@ -45,7 +45,22 @@ def _totales_con_isv(db: Session, solicitudes) -> dict:
 
 
 @router.get(BASE)
-def compras_lista(request: Request, estado: str = "", q: str = "", db: Session = Depends(get_db), usuario=Depends(solo_admin)):
+def compras_lista(request: Request, estado: str = "", q: str = "", limpiar: str = "", db: Session = Depends(get_db), usuario=Depends(solo_admin)):
+    # La última búsqueda y filtro se recuerdan en la sesión: al salir a otra
+    # pantalla y volver, se ve igual (hasta cerrar sesión o tocar «Limpiar»).
+    from urllib.parse import urlencode
+    CLAVE = "busqueda_compras"
+    if limpiar:
+        request.session.pop(CLAVE, None)
+        return RedirectResponse(BASE + "?q=", status_code=303)
+    if not request.query_params:
+        guardada = request.session.get(CLAVE) or {}
+        if guardada.get("q") or guardada.get("estado"):
+            return RedirectResponse(BASE + "?" + urlencode({k: v for k, v in guardada.items() if v}), status_code=303)
+    elif q.strip() or estado:
+        request.session[CLAVE] = {"q": q.strip()[:100], "estado": estado[:20]}
+    else:
+        request.session.pop(CLAVE, None)
     consulta = db.query(SolicitudCompra).options(selectinload(SolicitudCompra.detalles))
     saldos = _saldos_por_solicitud(db)
     if estado == "por_pagar":

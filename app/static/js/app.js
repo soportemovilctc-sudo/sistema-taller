@@ -220,9 +220,12 @@ function inicializarBuscadorSelect(select) {
     }
   });
 
+  // Al salir del buscador (otra ventana, otra pestaña, otro campo) NO se
+  // borra lo que se escribió: si no se eligió nada, el texto se queda y al
+  // volver a tocarlo salen otra vez los mismos resultados.
   input.addEventListener("blur", function () {
     setTimeout(function () {
-      sincronizarDesdeSelect();
+      if (select.value) sincronizarDesdeSelect();
       ocultarLista();
     }, 150);
   });

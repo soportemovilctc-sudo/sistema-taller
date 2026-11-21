@@ -876,11 +876,27 @@ function crear(contenedor, opciones) {
   }
   ponerRopa(op.ropa);
 
+  // Espacio extra alrededor de la caja (mascota flotante): el lienzo es más
+  // grande que la caja, para que al saltar, girar o levantar los brazos no
+  // se le corte la cabeza ni lo que lleva puesto. La caja (lo que se toca y
+  // se arrastra) sigue del mismo tamaño.
+  const margen = op.margen || (op.encuadre === "flotante" ? { arriba: 0.75, lados: 0.35, abajo: 0.08 } : null);
   function ajustar() {
     const w = contenedor.clientWidth || 64, h = contenedor.clientHeight || 74;
-    renderer.setSize(w, h, false);
-    renderer.domElement.style.width = "100%"; renderer.domElement.style.height = "100%";
-    camara.aspect = w / h; camara.updateProjectionMatrix();
+    camara.aspect = w / h;
+    if (margen) {
+      const W = Math.round(w * (1 + 2 * margen.lados)), H = Math.round(h * (1 + margen.arriba + margen.abajo));
+      renderer.setSize(W, H, false);
+      Object.assign(renderer.domElement.style, {
+        position: "absolute", left: (-margen.lados * 100) + "%", top: (-margen.arriba * 100) + "%",
+        width: ((1 + 2 * margen.lados) * 100) + "%", height: ((1 + margen.arriba + margen.abajo) * 100) + "%",
+      });
+      camara.setViewOffset(w, h, -margen.lados * w, -margen.arriba * h, W, H);
+    } else {
+      renderer.setSize(w, h, false);
+      renderer.domElement.style.width = "100%"; renderer.domElement.style.height = "100%";
+      camara.updateProjectionMatrix();
+    }
   }
   ajustar();
   const ro = new ResizeObserver(ajustar); ro.observe(contenedor);

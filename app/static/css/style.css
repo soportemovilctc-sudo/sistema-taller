@@ -2297,3 +2297,25 @@ a.d5-orden:hover { background: color-mix(in srgb, var(--primary) 6%, transparent
 .pwa-ayuda-caja ol { margin: 0 0 16px; padding-left: 20px; line-height: 1.7; font-size: 15px; }
 .pwa-ayuda-caja ol svg { width: 18px; height: 18px; vertical-align: -3px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .pwa-ayuda-caja .btn { width: 100%; }
+
+
+/* ---- Celular: menú lateral, botón Regresar y números del inicio ---- */
+.menu-toggle svg, .topbar-atras svg, .sidebar-cerrar svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: block; }
+.topbar-atras, .sidebar-cerrar { display: none; background: none; border: 0; color: var(--text); cursor: pointer; padding: 6px; border-radius: 10px; flex: 0 0 auto; }
+.sidebar-fondo { display: none; }
+@media (max-width: 900px) {
+  .menu-toggle { padding: 6px; border-radius: 10px; flex: 0 0 auto; }
+  .topbar-atras { display: block; margin-left: -4px; }
+  .menu-toggle:active, .topbar-atras:active, .sidebar-cerrar:active { background: var(--hair, rgba(255,255,255,.08)); }
+  .sidebar { transition: transform .25s ease; z-index: 1001; overscroll-behavior: contain; }
+  .sidebar .brand { position: relative; padding-right: 48px; }
+  .sidebar-cerrar { display: block; position: absolute; right: 8px; top: 50%; transform: translateY(-50%); color: var(--text-muted); }
+  .sidebar-fondo { display: block; position: fixed; inset: 0; z-index: 1000; background: rgba(0, 0, 0, .5); opacity: 0; pointer-events: none; transition: opacity .25s ease; }
+  body.menu-abierto .sidebar-fondo { opacity: 1; pointer-events: auto; }
+  body.menu-abierto { overflow: hidden; }
+  .topbar { gap: 6px; }
+}
+@media (max-width: 560px) {
+  .d5-kpi .v { font-size: 19px; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+}
+@media (max-width: 900px) { body.menu-abierto .panda-mascota { visibility: hidden; } }

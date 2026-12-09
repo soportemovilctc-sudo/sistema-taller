@@ -38,8 +38,76 @@ document.addEventListener("DOMContentLoaded", function () {
   var toggle = document.getElementById("menuToggle");
   var sidebar = document.getElementById("sidebar");
   if (toggle && sidebar) {
+    // Menú lateral en el celular: se cierra tocando fuera, con la X, al
+    // deslizarlo a la izquierda, al elegir una opción y con el botón
+    // «atrás» del teléfono (no te saca de la página).
+    var fondo = document.getElementById("sidebarFondo");
+    var cerrarBtn = document.getElementById("sidebarCerrar");
+    var esMovil = function () { return window.matchMedia("(max-width: 900px)").matches; };
+    var abrirMenu = function () {
+      sidebar.classList.add("open");
+      document.body.classList.add("menu-abierto");
+      if (esMovil() && !(history.state && history.state.menuAbierto)) {
+        try { history.pushState({ menuAbierto: true }, ""); } catch (e) {}
+      }
+    };
+    var cerrarMenu = function (desdeAtras) {
+      if (!sidebar.classList.contains("open")) return;
+      sidebar.classList.remove("open");
+      document.body.classList.remove("menu-abierto");
+      if (!desdeAtras && history.state && history.state.menuAbierto) {
+        try { history.back(); } catch (e) {}
+      }
+    };
     toggle.addEventListener("click", function () {
-      sidebar.classList.toggle("open");
+      if (sidebar.classList.contains("open")) cerrarMenu(); else abrirMenu();
+    });
+    if (fondo) fondo.addEventListener("click", function () { cerrarMenu(); });
+    if (cerrarBtn) cerrarBtn.addEventListener("click", function () { cerrarMenu(); });
+    window.addEventListener("popstate", function () { cerrarMenu(true); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") cerrarMenu(); });
+    // Al tocar un enlace del menú no queda el «menú abierto» en el
+    // historial, así «atrás» regresa a la página anterior.
+    sidebar.addEventListener("click", function (e) {
+      var a = e.target.closest && e.target.closest("a[href]");
+      if (!a || !esMovil() || a.getAttribute("href").charAt(0) === "#") return;
+      if (history.state && history.state.menuAbierto) {
+        e.preventDefault();
+        sidebar.classList.remove("open");
+        document.body.classList.remove("menu-abierto");
+        // replace: la nueva página toma el lugar del «menú abierto».
+        location.replace(a.href);
+      }
+    });
+    // Deslizar a la izquierda para cerrar.
+    var x0 = null, y0 = null;
+    sidebar.addEventListener("touchstart", function (e) {
+      x0 = e.touches[0].clientX; y0 = e.touches[0].clientY;
+    }, { passive: true });
+    sidebar.addEventListener("touchend", function (e) {
+      if (x0 === null) return;
+      var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+      if (dx < -60 && Math.abs(dy) < Math.abs(dx)) cerrarMenu();
+      x0 = y0 = null;
+    }, { passive: true });
+    // Al volver a la página con «atrás», el menú no debe aparecer abierto.
+    window.addEventListener("pageshow", function () {
+      sidebar.classList.remove("open");
+      document.body.classList.remove("menu-abierto");
+      if (history.state && history.state.menuAbierto) {
+        try { history.replaceState(null, ""); } catch (e) {}
+      }
+    });
+  }
+
+  // Botón «Regresar» de la barra de arriba (sobre todo para la app
+  // instalada en el celular, que no tiene la flecha del navegador).
+  var atras = document.getElementById("btnAtras");
+  if (atras) {
+    atras.addEventListener("click", function () {
+      var mismoSitio = document.referrer && document.referrer.indexOf(location.origin) === 0;
+      if (mismoSitio && history.length > 1) history.back();
+      else location.href = "/";
     });
   }
 

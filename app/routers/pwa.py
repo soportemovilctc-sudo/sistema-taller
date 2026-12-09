@@ -68,6 +68,21 @@ def manifest(db: Session = Depends(get_db)):
                         headers={"Cache-Control": "no-cache"})
 
 
+def _recortar_bordes(img):
+    """Quita el espacio en blanco o transparente que rodea al logo, para que
+    el ícono no quede pequeño en medio de mucho blanco."""
+    from PIL import Image
+    fondo = Image.new("RGBA", img.size, (255, 255, 255, 255))
+    plano = Image.alpha_composite(fondo, img).convert("L")
+    tinta = plano.point(lambda v: 255 if v < 235 else 0)
+    caja = tinta.getbbox()
+    if not caja:
+        return img
+    x0, y0, x1, y1 = caja
+    pad = int(max(x1 - x0, y1 - y0) * 0.04)
+    return img.crop((max(0, x0 - pad), max(0, y0 - pad), min(img.width, x1 + pad), min(img.height, y1 + pad)))
+
+
 def _dibujar_icono(tam: int, maskable: bool, logo: bytes | None, nombre: str) -> bytes:
     from PIL import Image, ImageDraw, ImageFont
 
@@ -76,8 +91,9 @@ def _dibujar_icono(tam: int, maskable: bool, logo: bytes | None, nombre: str) ->
         lienzo = Image.new("RGBA", (tam, tam), fondo)
         try:
             img = Image.open(BytesIO(logo)).convert("RGBA")
+            img = _recortar_bordes(img)
             # Zona segura: el teléfono puede recortar el ícono en círculo.
-            margen = 0.20 if maskable else 0.08
+            margen = 0.15 if maskable else 0.07
             lado = int(tam * (1 - 2 * margen))
             img.thumbnail((lado, lado), Image.LANCZOS)
             x = (tam - img.width) // 2

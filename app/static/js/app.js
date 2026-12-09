@@ -1492,3 +1492,37 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   });
 })();
+
+// ---------------------------------------------------------------------------
+// Evitar envíos dobles: al tocar «Guardar», «Registrar abono», «Cobrar»…
+// el botón se bloquea hasta que cargue la página siguiente. Así un doble
+// toque (o el internet lento en el celular) no registra el mismo abono o
+// cobro dos veces.
+// ---------------------------------------------------------------------------
+(function () {
+  document.addEventListener("submit", function (e) {
+    var form = e.target;
+    if (e.defaultPrevented || !form || (form.method || "").toLowerCase() !== "post") return;
+    if (form.target && form.target !== "_self") return;
+    if (form.hasAttribute("data-permitir-doble")) return;
+    if (form.dataset.enviando === "1") { e.preventDefault(); return; }
+    form.dataset.enviando = "1";
+    var botones = form.querySelectorAll('button[type="submit"], button:not([type]), input[type="submit"]');
+    // Se desactivan un instante después para que el valor del botón
+    // pulsado sí viaje con el formulario.
+    setTimeout(function () {
+      botones.forEach(function (b) { b.disabled = true; b.classList.add("enviando"); });
+    }, 0);
+    // Por si la respuesta no cambia de página (descargas): se libera solo.
+    setTimeout(function () {
+      form.dataset.enviando = "";
+      botones.forEach(function (b) { b.disabled = false; b.classList.remove("enviando"); });
+    }, 8000);
+  });
+  window.addEventListener("pageshow", function () {
+    document.querySelectorAll("form[data-enviando='1']").forEach(function (f) {
+      f.dataset.enviando = "";
+      f.querySelectorAll(".enviando").forEach(function (b) { b.disabled = false; b.classList.remove("enviando"); });
+    });
+  });
+})();

@@ -912,6 +912,8 @@ def _aplicar_cambio_estado(db: Session, orden: OrdenServicio, nuevo_estado: str,
     # genera al emitir su Factura, no al cobrarla ni al entregarla.
     monto_pago_automatico = None
     if nuevo_estado == "ENTREGADO" and orden.saldo and orden.saldo > 0:
+        bloquear_orden_para_cobro(db, orden)
+    if nuevo_estado == "ENTREGADO" and orden.saldo and orden.saldo > 0:
         monto_pago_automatico = orden.saldo
         db.add(Pago(
             orden_id=orden.id, monto=monto_pago_automatico, forma_pago=orden.forma_pago or "Efectivo",
@@ -934,6 +936,18 @@ def _aplicar_cambio_estado(db: Session, orden: OrdenServicio, nuevo_estado: str,
     return monto_pago_automatico, monto_revertido
 
 
+def bloquear_orden_para_cobro(db: Session, orden: OrdenServicio) -> None:
+    """Antes de cobrar, aparta la orden (bloqueo de fila en la base) y
+    vuelve a leer su saldo real. Si llegan dos cobros al mismo tiempo (doble
+    toque en el celular, internet lento), el segundo espera a que termine el
+    primero y ya ve el saldo actualizado, así los abonos nunca pueden sumar
+    más que el total de la orden. No hace commit."""
+    db.flush()
+    db.query(OrdenServicio.id).filter(OrdenServicio.id == orden.id).with_for_update().first()
+    db.refresh(orden)
+    recalcular_orden(orden)
+
+
 def _aplicar_abono(db: Session, orden: OrdenServicio, monto, forma_pago: str, observacion: str, usuario_nombre: str,
                    banco_id: int | None = None) -> Decimal:
     """Registra un abono sobre una orden (valida el monto contra el saldo
@@ -942,6 +956,7 @@ def _aplicar_abono(db: Session, orden: OrdenServicio, monto, forma_pago: str, ob
     en el historial de pagos de la orden, pero el único ingreso de la
     orden se genera al emitir su Factura. No hace commit. Devuelve el
     monto ya validado."""
+    bloquear_orden_para_cobro(db, orden)
     monto_validado = validar_abono(monto, orden.saldo)
     pago = Pago(orden_id=orden.id, monto=monto_validado, forma_pago=forma_pago,
                 usuario_nombre=usuario_nombre, observacion=observacion,
@@ -1081,6 +1096,7 @@ def ordenes_registrar_abono(
             partes = leer_partes(efectivo=mx_efectivo, tarjeta=mx_tarjeta, banco_tarjeta=mx_banco_tarjeta,
                                  transferencia=mx_transferencia, banco_transferencia=mx_banco_transferencia,
                                  ref_transferencia=mx_ref_transferencia)
+            bloquear_orden_para_cobro(db, orden)
             if total_partes(partes) > to_decimal(orden.saldo or 0):
                 raise ValueError(f"El abono (L {total_partes(partes):,.2f}) es mayor que el saldo de la orden (L {to_decimal(orden.saldo):,.2f}).")
             aplicar_partes_abono(db, orden, partes, observacion, usuario["nombre_completo"])

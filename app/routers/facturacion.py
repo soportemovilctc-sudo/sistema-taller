@@ -491,8 +491,13 @@ async def factura_crear(
             db.rollback()
             flash(request, "Escribe el número de referencia de la transferencia.", "error")
             return RedirectResponse(f"/ordenes/{orden_id}/factura/nueva?entregar=1", status_code=303)
-        from app.routers.ordenes import _aplicar_abono, aplicar_partes_abono
+        from app.routers.ordenes import _aplicar_abono, aplicar_partes_abono, bloquear_orden_para_cobro
         from app.utils.bancos import banco_si_aplica
+        bloquear_orden_para_cobro(db, orden)
+        if to_decimal(orden.saldo or 0) <= 0:
+            db.rollback()
+            flash(request, "No se generó la factura otra vez: esta orden ya se cobró hace un momento (posible doble clic).", "error")
+            return RedirectResponse(f"/ordenes/{orden_id}", status_code=303)
         if es_mixto:
             # Pago mixto: un abono por forma, cada uno a su lugar.
             try:

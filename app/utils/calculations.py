@@ -63,7 +63,10 @@ def validar_abono(monto, saldo_actual) -> Decimal:
     if monto <= 0:
         raise ValueError("El abono debe ser mayor a cero")
     if monto > saldo_actual:
-        raise ValueError("El abono no puede ser mayor al saldo pendiente")
+        if saldo_actual <= 0:
+            raise ValueError("No se registró el abono: la orden ya está pagada por completo (los abonos no pueden pasar del total).")
+        raise ValueError(f"No se registró el abono: L {monto:,.2f} es más que lo que falta por pagar (L {saldo_actual:,.2f}). "
+                         "Los abonos no pueden pasar del total de la orden.")
     return monto.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 

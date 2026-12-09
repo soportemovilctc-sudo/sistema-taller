@@ -1505,8 +1505,8 @@ document.addEventListener("DOMContentLoaded", function () {
     if (e.defaultPrevented || !form || (form.method || "").toLowerCase() !== "post") return;
     if (form.target && form.target !== "_self") return;
     if (form.hasAttribute("data-permitir-doble")) return;
-    if (form.dataset.enviando === "1") { e.preventDefault(); return; }
-    form.dataset.enviando = "1";
+    if (form.dataset.envioGlobal === "1") { e.preventDefault(); return; }
+    form.dataset.envioGlobal = "1";
     var botones = form.querySelectorAll('button[type="submit"], button:not([type]), input[type="submit"]');
     // Se desactivan un instante después para que el valor del botón
     // pulsado sí viaje con el formulario.
@@ -1515,13 +1515,13 @@ document.addEventListener("DOMContentLoaded", function () {
     }, 0);
     // Por si la respuesta no cambia de página (descargas): se libera solo.
     setTimeout(function () {
-      form.dataset.enviando = "";
+      form.dataset.envioGlobal = "";
       botones.forEach(function (b) { b.disabled = false; b.classList.remove("enviando"); });
     }, 8000);
   });
   window.addEventListener("pageshow", function () {
-    document.querySelectorAll("form[data-enviando='1']").forEach(function (f) {
-      f.dataset.enviando = "";
+    document.querySelectorAll("form[data-envio-global='1']").forEach(function (f) {
+      f.dataset.envioGlobal = "";
       f.querySelectorAll(".enviando").forEach(function (b) { b.disabled = false; b.classList.remove("enviando"); });
     });
   });

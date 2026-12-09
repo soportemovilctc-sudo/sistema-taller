@@ -2257,7 +2257,18 @@ a.d5-kpi:hover, .d5-kpi:hover { transform: translateY(-3px); box-shadow: var(--s
 a.d5-orden:hover { background: color-mix(in srgb, var(--primary) 6%, transparent); text-decoration: none; }
 .d5-saludo { background: linear-gradient(90deg, var(--text) 40%, color-mix(in srgb, var(--primary) 75%, var(--text))); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .nav-nueva { box-shadow: 0 6px 18px -6px color-mix(in srgb, var(--primary) 70%, transparent); }
-@media (max-width: 900px) { .d5-flujo { grid-template-columns: repeat(2, minmax(0, 1fr)); } .d5-kpi .spark { width: 34%; } }
+@media (max-width: 900px) {
+  .d5-flujo { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-flow: row; grid-auto-columns: auto; overflow: visible; }
+  .d5-kpi .spark { width: 34%; }
+}
+/* Celular: tarjetas de estado en 2 columnas, sin encimarse; la última
+   (Vencidas) ocupa todo el ancho. */
+@media (max-width: 560px) {
+  .d5-flujo { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .d5-flujo a { padding: 12px 14px; }
+  .d5-flujo a:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .d5-flujo .n { font-size: 24px; }
+}
 @media (prefers-reduced-motion: reduce) { .d5-kpi, .d5-flujo a { transition: none; } a.d5-kpi:hover, .d5-kpi:hover, .d5-flujo a:hover { transform: none; } }
 /* Mascota apagada en Apariencia: no se ve ni se toca, pero los avisos
    flotantes se siguen ubicando en su esquina. */
@@ -2274,3 +2285,15 @@ a.d5-orden:hover { background: color-mix(in srgb, var(--primary) 6%, transparent
 .ap-ropero-prev { height: 300px; }
 .ap-ropero-prev .ap-girar { position: absolute; bottom: 8px; left: 0; right: 0; text-align: center; font-size: 11.5px; color: var(--text-muted); pointer-events: none; }
 .ap-ropero-prev:not(.m3d-lista) .ap-girar { display: none; }
+
+/* ---- App instalable (PWA) ---- */
+.login-instalar { width: 100%; margin-top: 12px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  background: transparent; border: 1px solid var(--border, rgba(255,255,255,.15)); color: inherit; }
+.login-instalar svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.login-instalar[hidden], [data-instalar-app][hidden] { display: none !important; }
+.pwa-ayuda { position: fixed; inset: 0; z-index: 10000; background: rgba(0,0,0,.55); display: flex; align-items: flex-end; justify-content: center; padding: 16px; }
+.pwa-ayuda-caja { background: var(--panel, #fff); color: var(--text, #111); border-radius: 16px; padding: 20px 20px 16px; width: 100%; max-width: 380px; box-shadow: 0 20px 50px rgba(0,0,0,.35); }
+.pwa-ayuda-caja h3 { margin: 0 0 10px; font-size: 17px; }
+.pwa-ayuda-caja ol { margin: 0 0 16px; padding-left: 20px; line-height: 1.7; font-size: 15px; }
+.pwa-ayuda-caja ol svg { width: 18px; height: 18px; vertical-align: -3px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pwa-ayuda-caja .btn { width: 100%; }

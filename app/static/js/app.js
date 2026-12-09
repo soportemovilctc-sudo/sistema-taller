@@ -1362,3 +1362,65 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   }, true);
 })();
+
+// ---------------------------------------------------------------------------
+// App instalable en el celular (ver app/routers/pwa.py).
+// Android/Chrome: botón «Instalar app» que abre el aviso del navegador.
+// iPhone/iPad (Safari): el mismo botón muestra los pasos (Apple no deja
+// instalar con un botón).
+// ---------------------------------------------------------------------------
+(function () {
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(function () {});
+    });
+  }
+  var instalada = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true;
+  var botones = Array.prototype.slice.call(document.querySelectorAll("[data-instalar-app]"));
+  if (instalada || !botones.length) return;
+
+  var ua = navigator.userAgent || "";
+  var esIos = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  var aviso = null;
+
+  function mostrar(si) { botones.forEach(function (b) { b.hidden = !si; }); }
+
+  function ayudaIos() {
+    var capa = document.createElement("div");
+    capa.className = "pwa-ayuda";
+    capa.innerHTML =
+      '<div class="pwa-ayuda-caja" role="dialog" aria-label="Instalar en iPhone">' +
+      '<h3>Instalar en el iPhone</h3>' +
+      '<ol>' +
+      '<li>Abre esta página en <b>Safari</b>.</li>' +
+      '<li>Toca el botón <b>Compartir</b> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5v10h14V11h-1"/></svg> (abajo o arriba).</li>' +
+      '<li>Elige <b>«Agregar a inicio»</b> y luego <b>Agregar</b>.</li>' +
+      '</ol>' +
+      '<button type="button" class="btn btn-primary">Entendido</button>' +
+      '</div>';
+    capa.addEventListener("click", function (e) {
+      if (e.target === capa || e.target.tagName === "BUTTON") capa.remove();
+    });
+    document.body.appendChild(capa);
+  }
+
+  window.addEventListener("beforeinstallprompt", function (e) {
+    e.preventDefault();
+    aviso = e;
+    mostrar(true);
+  });
+  window.addEventListener("appinstalled", function () { aviso = null; mostrar(false); });
+  if (esIos) mostrar(true);
+
+  botones.forEach(function (b) {
+    b.addEventListener("click", function (e) {
+      e.preventDefault();
+      if (aviso) {
+        aviso.prompt();
+        aviso.userChoice.finally(function () { aviso = null; mostrar(false); });
+      } else if (esIos) {
+        ayudaIos();
+      }
+    });
+  });
+})();

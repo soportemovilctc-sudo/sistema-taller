@@ -106,6 +106,14 @@ templates.env.filters["moneda"] = fmt_moneda
 templates.env.filters["fecha"] = fmt_fecha
 templates.env.globals["get_flashes"] = obtener_flashes
 templates.env.globals["config_taller"] = obtener_config_actual
+
+
+def nombre_app_corto(nombre):
+    from app.routers.pwa import nombre_corto
+    return nombre_corto((nombre or "Mi Taller").strip())
+
+
+templates.env.globals["nombre_app_corto"] = nombre_app_corto
 templates.env.globals["notificaciones_taller"] = obtener_notificaciones
 templates.env.globals["version_estatico"] = version_estatico
 

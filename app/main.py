@@ -13,6 +13,7 @@ from app import models
 from app.security import hash_password
 
 from app.routers import auth, dashboard, clientes, ordenes, tecnicos, inventario, pos, contabilidad, reportes, configuracion, api, catalogo, facturacion, servicio_rapido, servicios, caja
+from app.routers import pwa
 from app.routers import turnos_caja, ajustes_inventario, estados_financieros, revision, compras, banco, inventario_editar, mejoras, notas, cxc
 from app.utils.turnos_caja import registrar_vinculacion_automatica
 from app.utils.inventario_costos import registrar_costos_automaticos
@@ -149,6 +150,7 @@ app.include_router(contabilidad.router)
 app.include_router(reportes.router)
 app.include_router(configuracion.router)
 app.include_router(catalogo.router)
+app.include_router(pwa.router)
 app.include_router(facturacion.router)
 app.include_router(servicio_rapido.router)
 app.include_router(api.router)

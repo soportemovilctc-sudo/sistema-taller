@@ -999,7 +999,12 @@ def ordenes_anular_abono(
         flash(request, "Escribe el motivo (por ejemplo: abono duplicado).", "error")
         return RedirectResponse(f"/ordenes/{orden_id}", status_code=303)
     vigente = db.query(Factura).filter(Factura.orden_id == orden.id, Factura.anulada == False).first()  # noqa: E712
-    if vigente:
+    # Un abono que SOBRA (duplicado: lo abonado pasa del total) sí se puede
+    # anular aunque la orden ya tenga factura: la factura no cambia y la
+    # orden queda pagada exactamente por su total.
+    abonado_vigente = sum((to_decimal(p.monto) for p in orden.pagos), Decimal("0.00"))
+    sobrante = abonado_vigente - to_decimal(orden.total or 0)
+    if vigente and to_decimal(pago.monto) > sobrante:
         flash(request, f"La orden tiene la factura vigente {vigente.numero_documento}: anúlala primero (con su cobro) para no descuadrar.", "error")
         return RedirectResponse(f"/ordenes/{orden_id}", status_code=303)
     monto = to_decimal(pago.monto)

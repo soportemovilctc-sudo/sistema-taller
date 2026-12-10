@@ -21,7 +21,7 @@
     </span>
   </div>
   <div class="checkbox-grid">
-    {% for modelo in marca.modelos|sort(attribute='nombre') %}
+    {% for modelo in modelos_por_marca[marca.id]|sort(attribute='nombre') %}
     <span class="checkbox-chip" style="{{ 'opacity:0.5;' if not modelo.activo else '' }}">
       {{ modelo.nombre }}
       <form method="post" action="/catalogo/modelos/{{ modelo.id }}/estado" style="display:inline;">

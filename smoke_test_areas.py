@@ -161,6 +161,18 @@ d = SessionLocal(); cfg = d.get(Configuracion, 1)
 check("(K) Configuración guarda los dos nombres", cfg.nombre_celulares == "CTC LA CASA DEL CELULAR" and cfg.nombre_computo == "CENTRO TÉCNICO EN COMPUTACIÓN", f"{cfg.nombre_celulares} / {cfg.nombre_computo}")
 d.close()
 
+# Formulario de órdenes de Cómputo sin nada de celulares
+r = comp.get("/ordenes/nueva")
+check("(L) Cómputo: tipos de computadora", '<option value="Laptop"' in r.text and '<option value="Impresora"' in r.text)
+check("(L) Cómputo: sin «Celular» ni «Tablet»", '<option value="Celular"' not in r.text and '<option value="Tablet"' not in r.text)
+check("(L) Cómputo: marcas de computadora (HP, DELL)", '<option value="HP">' in r.text and '<option value="DELL">' in r.text)
+check("(L) Cómputo: accesorios de computadora, sin «Cobertor» ni «S Pen»", "Cargador" in r.text and "Cobertor" not in r.text and "S Pen" not in r.text)
+r = cel.get("/ordenes/nueva")
+check("(L) Celulares conserva su lista (Celular, Cobertor)", '<option value="Celular"' in r.text and "Cobertor" in r.text)
+check("(L) Celulares no ve marcas solo de cómputo (DELL)", '<option value="DELL">' not in r.text)
+r = adm.get("/catalogo")
+check("(L) Marcas y modelos abre bien", r.status_code == 200)
+
 print()
 print("TODO BIEN" if not FALLOS else f"FALLARON {len(FALLOS)}: {FALLOS}")
 sys.exit(1 if FALLOS else 0)

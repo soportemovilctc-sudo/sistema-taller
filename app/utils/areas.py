@@ -36,7 +36,7 @@ AREAS = (AREA_CELULARES, AREA_COMPUTO)
 NOMBRES_AREA = {AREA_CELULARES: "Celulares", AREA_COMPUTO: "Cómputo"}
 VISTA_TODO = "todo"
 # Tipos de equipo que el administrador registra directo en Cómputo.
-TIPOS_COMPUTO = ("Laptop", "PC")
+TIPOS_COMPUTO = ("Laptop", "PC", "Todo en uno", "Monitor", "Impresora")
 
 _area: ContextVar = ContextVar("area_actual", default=None)
 

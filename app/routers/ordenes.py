@@ -34,29 +34,41 @@ from app.utils.pago_mixto import FORMA_MIXTO, leer_partes, total as total_partes
 router = APIRouter()
 
 
-def _opciones_formulario(db: Session):
-    marcas_catalogo = (
-        db.query(MarcaEquipo)
-        .filter(MarcaEquipo.activo == True)  # noqa: E712
-        .order_by(MarcaEquipo.orden, MarcaEquipo.nombre)
-        .all()
-    )
+def _opciones_formulario(db: Session, area: str | None = None):
+    """Listas del formulario de órdenes. Cómputo tiene las suyas (tipos de
+    equipo, marcas, modelos, accesorios y condiciones de computadoras), sin
+    nada de celulares; viendo «Todo» salen las de las dos áreas."""
+    from app.utils.areas import area_actual, AREA_COMPUTO, AREA_CELULARES
+    from app.models import TIPOS_EQUIPO_COMPUTO, ACCESORIOS_COMPUTO, CONDICIONES_COMPUTO
+    area = area or area_actual()
+    q = db.query(MarcaEquipo).filter(MarcaEquipo.activo == True)  # noqa: E712
+    if area in (AREA_COMPUTO, AREA_CELULARES):
+        q = q.filter(MarcaEquipo.area.in_((area, "ambas")))
+    marcas_catalogo = q.order_by(MarcaEquipo.orden, MarcaEquipo.nombre).all()
     marca_modelos_map = {
-        m.nombre: sorted([mo.nombre for mo in m.modelos if mo.activo])
+        m.nombre: sorted([mo.nombre for mo in m.modelos if mo.activo and (area is None or (mo.area or AREA_CELULARES) == area)])
         for m in marcas_catalogo
     }
+    if area == AREA_COMPUTO:
+        tipos, accesorios, condiciones = TIPOS_EQUIPO_COMPUTO, ACCESORIOS_COMPUTO, CONDICIONES_COMPUTO
+    elif area == AREA_CELULARES:
+        tipos, accesorios, condiciones = TIPOS_EQUIPO, ACCESORIOS_DISPONIBLES, CONDICIONES_FISICAS
+    else:
+        tipos = TIPOS_EQUIPO + [t for t in TIPOS_EQUIPO_COMPUTO if t not in TIPOS_EQUIPO]
+        accesorios = ACCESORIOS_DISPONIBLES + [a for a in ACCESORIOS_COMPUTO if a not in ACCESORIOS_DISPONIBLES]
+        condiciones = CONDICIONES_FISICAS + [c for c in CONDICIONES_COMPUTO if c not in CONDICIONES_FISICAS]
     servicios_rapidos = (
         db.query(ServicioRapido).order_by(ServicioRapido.orden, ServicioRapido.nombre).all()
     )
     return {
         "clientes": db.query(Cliente).order_by(Cliente.nombre).all(),
         "tecnicos": db.query(Tecnico).filter(Tecnico.activo == True).order_by(Tecnico.nombre).all(),  # noqa: E712
-        "tipos_equipo": TIPOS_EQUIPO,
+        "tipos_equipo": tipos,
         "estados": ESTADOS_ORDEN,
         "prioridades": PRIORIDADES,
         "formas_pago": FORMAS_PAGO,
-        "accesorios_disponibles": ACCESORIOS_DISPONIBLES,
-        "condiciones_disponibles": CONDICIONES_FISICAS,
+        "accesorios_disponibles": accesorios,
+        "condiciones_disponibles": condiciones,
         "marcas_catalogo": marcas_catalogo,
         "marca_modelos_map": marca_modelos_map,
         "servicios_rapidos": [s.a_dict() for s in servicios_rapidos],
@@ -509,7 +521,7 @@ def ordenes_detalle(orden_id: int, request: Request, db: Session = Depends(get_d
     if not orden:
         flash(request, "Orden no encontrada.", "error")
         return RedirectResponse("/ordenes", status_code=303)
-    opciones = _opciones_formulario(db)
+    opciones = _opciones_formulario(db, orden.area)
     tasa = _isv_tasa(db)
     # Igual que en "Nueva orden": se muestra todo el inventario activo, no
     # solo lo que tiene existencia ahora mismo.
@@ -609,7 +621,7 @@ def ordenes_editar_form(orden_id: int, request: Request, db: Session = Depends(g
         "productos_disponibles": productos_disponibles, "tasa_isv": tasa,
         "servicios_disponibles": _servicios_disponibles(db),
         "facturada": any(not f.anulada for f in orden.facturas),
-        **_opciones_formulario(db),
+        **_opciones_formulario(db, orden.area),
     })
 
 

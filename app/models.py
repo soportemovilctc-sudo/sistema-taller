@@ -103,6 +103,15 @@ CONDICIONES_FISICAS = [
     "Batería dañada", "Se reinicia", "Mojado",
 ]
 
+# Área de Cómputo (ver app/utils/areas.py): sus propias listas, sin nada de
+# celulares.
+TIPOS_EQUIPO_COMPUTO = ["Laptop", "PC", "Todo en uno", "Monitor", "Impresora", "Otro"]
+ACCESORIOS_COMPUTO = ["Cargador", "Cable de corriente", "Batería", "Mouse", "Teclado", "Maletín / funda", "Disco / USB"]
+CONDICIONES_COMPUTO = [
+    "Sin daños visibles", "No enciende", "Pantalla dañada", "Teclado dañado", "Bisagras dañadas",
+    "Carcasa golpeada", "Batería dañada", "Se reinicia", "Mojado",
+]
+
 # Apariencia personal (ver Usuario.tema_modo / tema_acento / mascota y la
 # página "Apariencia" en auth.py).
 TEMAS_MODO = ["oscuro", "claro", "vidrio"]
@@ -797,6 +806,8 @@ class DetalleAsiento(Base):
 # ---------------------------------------------------------------------------
 class MarcaEquipo(Base):
     __tablename__ = "marcas_equipo"
+    # En qué área sale: celulares | computo | ambas (ver app/utils/areas.py).
+    area = Column(String(20), nullable=False, server_default="celulares")
 
     id = Column(Integer, primary_key=True)
     nombre = Column(String(80), unique=True, nullable=False, index=True)
@@ -809,6 +820,7 @@ class MarcaEquipo(Base):
 
 class ModeloEquipo(Base):
     __tablename__ = "modelos_equipo"
+    area = Column(String(20), nullable=False, server_default="celulares")  # celulares | computo
     __table_args__ = (UniqueConstraint("marca_id", "nombre", name="uq_modelo_por_marca"),)
 
     id = Column(Integer, primary_key=True)

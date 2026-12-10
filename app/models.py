@@ -233,7 +233,25 @@ class Configuracion(Base):
     __tablename__ = "configuracion"
 
     id = Column(Integer, primary_key=True)
-    nombre_taller = Column(String(150), default="Mi Taller")
+    # Nombre del taller. Cada área tiene el suyo (ver app/utils/areas.py):
+    # `nombre_taller` devuelve el de Cómputo cuando se está en Cómputo.
+    nombre_celulares = Column("nombre_taller", String(150), default="Mi Taller")
+    nombre_computo = Column(String(150), nullable=True)
+
+    @property
+    def nombre_taller(self):
+        from app.utils.areas import area_actual
+        return self.nombre_de_area(area_actual())
+
+    @nombre_taller.setter
+    def nombre_taller(self, valor):
+        self.nombre_celulares = valor
+
+    def nombre_de_area(self, area):
+        """Nombre del taller para un área: Cómputo usa el suyo si lo tiene."""
+        if area == "computo" and (self.nombre_computo or "").strip():
+            return self.nombre_computo.strip()
+        return self.nombre_celulares
     logo_path = Column(String(255), nullable=True)
     telefono = Column(String(30), default="")
     whatsapp = Column(String(30), default="")

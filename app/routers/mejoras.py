@@ -263,7 +263,9 @@ def cotizacion_pdf(cot_id: int, descargar: int = 0, db: Session = Depends(get_db
     cot = db.get(Cotizacion, cot_id)
     if not cot:
         return RedirectResponse("/cotizaciones", status_code=303)
-    contenido = pdf_cotizacion(cot, db.get(Configuracion, 1), db.query(ConfiguracionFacturacion).first())
+    from app.utils.areas import con_area
+    with con_area(cot.area):  # el nombre del taller del área de la cotización
+        contenido = pdf_cotizacion(cot, db.get(Configuracion, 1), db.query(ConfiguracionFacturacion).first())
     modo = "attachment" if descargar else "inline"
     return Response(contenido, media_type="application/pdf", headers={"Content-Disposition": f'{modo}; filename="cotizacion_{cot.numero}.pdf"'})
 

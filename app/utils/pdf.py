@@ -243,7 +243,7 @@ def construir_contexto_pdf(orden, config) -> dict:
     """
     return {
         "taller": {
-            "nombre": config.nombre_taller if config else "Taller de Reparación",
+            "nombre": config.nombre_de_area(getattr(orden, "area", None)) if config else "Taller de Reparación",
             "telefono": config.telefono if config else "",
             "direccion": config.direccion if config else "",
             "correo": config.correo if config else "",
@@ -499,7 +499,7 @@ def construir_contexto_pdf_factura(factura, config_facturacion, config_general) 
 
     return {
         "taller": {
-            "nombre": config_general.nombre_taller if config_general else "Taller de Reparación",
+            "nombre": config_general.nombre_de_area(getattr(factura, "area", None)) if config_general else "Taller de Reparación",
             "telefono": config_general.telefono if config_general else "",
             "direccion": config_general.direccion if config_general else "",
             "correo": config_general.correo if config_general else "",

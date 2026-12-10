@@ -30,6 +30,8 @@ cli = Cliente(nombre="Cliente Areas", telefono="99995555")
 db.add(cli)
 cfg = db.get(Configuracion, 1)
 cfg.caja_obligatoria_desde = datetime.utcnow() - timedelta(days=1)
+cfg.nombre_taller = "CTC LA CASA DEL CELULAR"
+cfg.nombre_computo = "CENTRO TÉCNICO EN COMPUTACIÓN"
 db.commit()
 cli_id = cli.id
 db.close()
@@ -148,6 +150,17 @@ with sin_filtro_area():
     check("(J) cierre de Cómputo: esperado = 50 + 200 + 100", tc.estado != "abierta" and Decimal(tc.efectivo_esperado or 0) == Decimal("350.00"), str((tc.estado, tc.efectivo_esperado)))
     check("(J) la caja de Celulares sigue abierta", tl.estado == "abierta")
 d.close()
+# Nombre propio de Cómputo
+r1, r2 = comp.get("/"), cel.get("/")
+check("(K) Cómputo se llama «Centro Técnico en Computación»", "CENTRO TÉCNICO EN COMPUTACIÓN" in r1.text, r1.text[:200])
+check("(K) Celulares conserva su nombre", "CENTRO TÉCNICO EN COMPUTACIÓN" not in r2.text)
+r = adm.get(f"/ordenes/{o_comp}/pdf")
+check("(K) el PDF de una orden de cómputo sale bien", r.status_code == 200 and r.headers.get("content-type", "").startswith("application/pdf"), str(r.status_code))
+adm.post("/configuracion", data={"nombre_taller": "CTC LA CASA DEL CELULAR", "nombre_computo": "CENTRO TÉCNICO EN COMPUTACIÓN", "moneda": "L", "dias_vencido_alerta": "3"})
+d = SessionLocal(); cfg = d.get(Configuracion, 1)
+check("(K) Configuración guarda los dos nombres", cfg.nombre_celulares == "CTC LA CASA DEL CELULAR" and cfg.nombre_computo == "CENTRO TÉCNICO EN COMPUTACIÓN", f"{cfg.nombre_celulares} / {cfg.nombre_computo}")
+d.close()
+
 print()
 print("TODO BIEN" if not FALLOS else f"FALLARON {len(FALLOS)}: {FALLOS}")
 sys.exit(1 if FALLOS else 0)

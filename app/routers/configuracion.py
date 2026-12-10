@@ -39,7 +39,7 @@ def configuracion_index(request: Request, db: Session = Depends(get_db), usuario
 @router.post("/configuracion")
 def configuracion_actualizar(
     request: Request,
-    nombre_taller: str = Form(...), telefono: str = Form(""), whatsapp: str = Form(""),
+    nombre_taller: str = Form(...), nombre_computo: str = Form(""), telefono: str = Form(""), whatsapp: str = Form(""),
     direccion: str = Form(""), correo: str = Form(""), moneda: str = Form("L"),
     recargo_default_pct: str = Form("0"), info_pdf_extra: str = Form(""),
     condiciones_servicio: str = Form(""),
@@ -48,7 +48,8 @@ def configuracion_actualizar(
     db: Session = Depends(get_db), usuario=Depends(roles_required("admin")),
 ):
     cfg = get_or_create_config(db)
-    cfg.nombre_taller = nombre_taller.strip()
+    cfg.nombre_celulares = nombre_taller.strip()
+    cfg.nombre_computo = nombre_computo.strip() or None
     cfg.telefono = telefono
     cfg.whatsapp = whatsapp
     cfg.direccion = direccion

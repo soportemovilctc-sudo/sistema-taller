@@ -19,7 +19,9 @@
   <div class="card">
     <div class="card-title">Datos del taller</div>
     <form method="post" action="/configuracion" enctype="multipart/form-data">
-      <div class="field"><label>Nombre del taller *</label><input type="text" name="nombre_taller" required value="{{ config.nombre_taller }}"></div>
+      <div class="field"><label>Nombre del taller (Celulares) *</label><input type="text" name="nombre_taller" required value="{{ config.nombre_celulares }}"></div>
+      <div class="field"><label>Nombre del taller (Cómputo)</label><input type="text" name="nombre_computo" value="{{ config.nombre_computo or '' }}" placeholder="Si se deja vacío, usa el de Celulares">
+        <div class="help">Sale en la pantalla, la app y los documentos (órdenes, facturas, cotizaciones) del área de Cómputo.</div></div>
       <div class="form-row">
         <div class="field"><label>Teléfono</label><input type="text" name="telefono" value="{{ config.telefono }}"></div>
         <div class="field"><label>WhatsApp</label><input type="text" name="whatsapp" value="{{ config.whatsapp }}"></div>

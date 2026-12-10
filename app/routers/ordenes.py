@@ -434,7 +434,7 @@ def ordenes_crear(
     abono_inicial_error = None
     if montos_iniciales:
         suma_abono_inicial = sum((m for _, m in montos_iniciales), Decimal("0.00"))
-        mensaje_caja = verificar_caja(db)
+        mensaje_caja = verificar_caja(db, orden.area)
         if mensaje_caja:
             # La orden se crea igual (crear órdenes no requiere caja abierta);
             # solo el abono queda sin registrar.
@@ -1063,7 +1063,7 @@ def ordenes_cambiar_estado(
         orden and nuevo_estado == "ENTREGADO" and orden.estado != "ENTREGADO"
         and orden.saldo and orden.saldo > 0
     ):
-        mensaje_caja = verificar_caja(db)
+        mensaje_caja = verificar_caja(db, orden.area)
         if mensaje_caja:
             flash(request, f"No se marcó como ENTREGADO porque tiene saldo pendiente por cobrar. {mensaje_caja}", "error")
             return RedirectResponse(destino, status_code=303)
@@ -1093,7 +1093,7 @@ def ordenes_registrar_abono(
     if not orden:
         return RedirectResponse("/ordenes", status_code=303)
     if forma_pago == FORMA_MIXTO:
-        mensaje_caja = verificar_caja(db)
+        mensaje_caja = verificar_caja(db, orden.area)
         if mensaje_caja:
             flash(request, mensaje_caja, "error")
             return RedirectResponse(f"/ordenes/{orden_id}", status_code=303)
@@ -1116,7 +1116,7 @@ def ordenes_registrar_abono(
         return RedirectResponse(f"/ordenes/{orden_id}", status_code=303)
     if referencia.strip():
         observacion = f"Ref. {referencia.strip()}" + (f" · {observacion.strip()}" if observacion.strip() else "")
-    mensaje_caja = verificar_caja(db)
+    mensaje_caja = verificar_caja(db, orden.area)
     if mensaje_caja:
         flash(request, mensaje_caja, "error")
         return RedirectResponse(f"/ordenes/{orden_id}", status_code=303)

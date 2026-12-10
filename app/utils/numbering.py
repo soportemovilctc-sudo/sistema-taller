@@ -1,4 +1,5 @@
 """Generación de números consecutivos únicos (órdenes, ventas)."""
+from app.utils.areas import sin_filtro
 from sqlalchemy.orm import Session
 
 
@@ -13,12 +14,14 @@ def siguiente_numero(ultimo_numero, prefijo: str, ancho: int = 6) -> str:
     return f"{prefijo}-{str(siguiente).zfill(ancho)}"
 
 
+@sin_filtro  # correlativo único en todo el sistema (las dos áreas)
 def generar_numero_orden(db: Session) -> str:
     from app.models import OrdenServicio
     ultimo = db.query(OrdenServicio).order_by(OrdenServicio.id.desc()).first()
     return siguiente_numero(ultimo.numero_orden if ultimo else None, "OS")
 
 
+@sin_filtro  # correlativo único en todo el sistema (las dos áreas)
 def generar_numero_venta(db: Session) -> str:
     from app.models import Venta
     ultimo = db.query(Venta).order_by(Venta.id.desc()).first()

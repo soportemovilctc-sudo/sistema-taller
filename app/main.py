@@ -16,10 +16,13 @@ from app.routers import auth, dashboard, clientes, ordenes, tecnicos, inventario
 from app.routers import pwa
 from app.routers import turnos_caja, ajustes_inventario, estados_financieros, revision, compras, banco, inventario_editar, mejoras, notas, cxc
 from app.utils.turnos_caja import registrar_vinculacion_automatica
+from app.utils.areas import registrar_eventos_area, AreaMiddleware
 from app.utils.inventario_costos import registrar_costos_automaticos
 
 # Cada abono, cobro, venta y factura NUEVO queda guardado bajo la caja que
 # esté abierta en ese momento (ver app/utils/turnos_caja.py).
+# Celulares / Cómputo: filtro y área de cada registro (ver app/utils/areas.py).
+registrar_eventos_area()
 registrar_vinculacion_automatica()
 from app.utils.comision_tarjeta import registrar_comision_tarjeta  # noqa: E402
 registrar_comision_tarjeta()
@@ -33,6 +36,7 @@ app = FastAPI(title="Sistema de Taller", version="1.0.0")
 from app.utils.bitacora import BitacoraMiddleware
 # «Ver en pantalla» de los PDF (?pantalla=1), ver app/utils/pantalla_pdf.py.
 from app.utils.pantalla_pdf import PantallaPdfMiddleware
+app.add_middleware(AreaMiddleware)  # dentro de la sesión: lee el usuario
 app.add_middleware(PantallaPdfMiddleware)
 app.add_middleware(BitacoraMiddleware)
 app.add_middleware(SessionMiddleware, secret_key=settings.SECRET_KEY, session_cookie="taller_session")

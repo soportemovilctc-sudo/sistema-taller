@@ -6,12 +6,13 @@
     <div class="card-title">Técnicos</div>
     <div class="table-wrap">
     <table>
-      <thead><tr><th>Nombre</th><th>Teléfono</th><th>Estado</th><th></th></tr></thead>
+      <thead><tr><th>Nombre</th><th>Teléfono</th><th>Área</th><th>Estado</th><th></th></tr></thead>
       <tbody>
         {% for t in tecnicos %}
         <tr>
           <td>{{ t.nombre }}</td>
           <td>{{ t.telefono or '-' }}</td>
+          <td>{{ 'Cómputo' if t.area == 'computo' else 'Celulares' }}</td>
           <td>{% if t.activo %}<span class="badge badge-listo-para-entregar">Activo</span>{% else %}<span class="badge badge-cancelado">Inactivo</span>{% endif %}</td>
           <td>
             <form method="post" action="/tecnicos/{{ t.id }}/toggle" style="display:inline;">
@@ -20,7 +21,7 @@
           </td>
         </tr>
         {% else %}
-        <tr><td colspan="4" class="empty-state">No hay técnicos registrados.</td></tr>
+        <tr><td colspan="5" class="empty-state">No hay técnicos registrados.</td></tr>
         {% endfor %}
       </tbody>
     </table>
@@ -32,6 +33,11 @@
     <form method="post" action="/tecnicos/nuevo">
       <div class="field"><label>Nombre *</label><input type="text" name="nombre" required></div>
       <div class="field"><label>Teléfono</label><input type="text" name="telefono"></div>
+      <div class="field"><label>Área</label>
+        <select name="area">
+          <option value="celulares" {{ 'selected' if area_vista() != 'computo' else '' }}>Celulares</option>
+          <option value="computo" {{ 'selected' if area_vista() == 'computo' else '' }}>Cómputo</option>
+        </select></div>
       <button type="submit" class="btn btn-primary">Agregar técnico</button>
     </form>
   </div>

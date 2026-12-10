@@ -204,8 +204,8 @@ def turnos_detalle(
         "dias": resumen_por_dia(resumen, incluir_dia=hoy_local() if abierta else None),
         "abierta": abierta,
         "puede_editar": abierta or es_admin,
-        "puede_reabrir": es_admin and not abierta and turno_abierto(db) is None,
-        "hay_otra_abierta": (not abierta) and turno_abierto(db) is not None,
+        "puede_reabrir": es_admin and not abierta and turno_abierto(db, turno.area) is None,
+        "hay_otra_abierta": (not abierta) and turno_abierto(db, turno.area) is not None,
         "es_admin": es_admin,
         "a_hora_local": a_hora_local,
         "fecha_apertura_local": fecha_local(turno.fecha_apertura),
@@ -281,8 +281,8 @@ def turnos_reabrir(
     if not turno or turno.estado == TURNO_ABIERTO:
         flash(request, "Esa caja no está cerrada.", "error")
         return RedirectResponse(URL_TURNOS, status_code=303)
-    if turno_abierto(db) is not None:
-        flash(request, "Ya hay otra caja abierta. Ciérrala primero para poder reabrir esta.", "error")
+    if turno_abierto(db, turno.area) is not None:
+        flash(request, "Ya hay otra caja abierta de esa área. Ciérrala primero para poder reabrir esta.", "error")
         return RedirectResponse(_url_detalle(turno.id), status_code=303)
     if not motivo.strip():
         flash(request, "Escribe el motivo de la reapertura (queda registrado en el historial).", "error")

@@ -60,13 +60,19 @@ def local_a_utc(dt_local: datetime) -> datetime:
 # ---------------------------------------------------------------------------
 # Estado de la caja
 # ---------------------------------------------------------------------------
-def turno_abierto(db: Session) -> TurnoCaja | None:
-    return (
-        db.query(TurnoCaja)
-        .filter(TurnoCaja.estado == TURNO_ABIERTO)
-        .order_by(TurnoCaja.id.desc())
-        .first()
-    )
+def turno_abierto(db: Session, area: str | None = None) -> TurnoCaja | None:
+    """La caja abierta del área (Celulares y Cómputo tienen cada una la
+    suya). Sin área: la del área que se está viendo, o Celulares si se ve
+    «Todo»."""
+    from app.utils.areas import area_para_crear, sin_filtro_area
+    area = area or area_para_crear()
+    with sin_filtro_area():
+        return (
+            db.query(TurnoCaja)
+            .filter(TurnoCaja.estado == TURNO_ABIERTO, TurnoCaja.area == area)
+            .order_by(TurnoCaja.id.desc())
+            .first()
+        )
 
 
 def caja_obligatoria_activa(db: Session) -> bool:
@@ -79,15 +85,17 @@ def es_turno_de_dia_anterior(turno: TurnoCaja) -> bool:
     return fecha_local(turno.fecha_apertura) < hoy_local()
 
 
-def verificar_caja(db: Session) -> str | None:
+def verificar_caja(db: Session, area: str | None = None) -> str | None:
     """None si se puede registrar dinero; si no, el mensaje que explica por
-    qué no (para mostrarlo tal cual al usuario)."""
+    qué no (para mostrarlo tal cual al usuario). `area`: la del registro que
+    se cobra (p. ej. la de la orden); si no se da, la que se está viendo."""
     if not caja_obligatoria_activa(db):
         return None
-    turno = turno_abierto(db)
+    turno = turno_abierto(db, area)
     if turno is None:
+        from app.utils.areas import area_para_crear, nombre_area
         return (
-            "La caja está cerrada. Para registrar cobros, abonos, facturas o ventas "
+            f"La caja de {nombre_area(area or area_para_crear())} está cerrada. Para registrar cobros, abonos, facturas o ventas "
             "primero hay que abrir la caja en «Apertura y cierre»."
         )
     if es_turno_de_dia_anterior(turno):
@@ -112,18 +120,22 @@ def _vincular_a_turno_abierto(session, flush_context, instances):
     ]
     if not nuevos:
         return
-    with session.no_autoflush:
-        turno_id = (
-            session.query(TurnoCaja.id)
-            .filter(TurnoCaja.estado == TURNO_ABIERTO)
-            .order_by(TurnoCaja.id.desc())
-            .limit(1)
-            .scalar()
-        )
-    if turno_id is None:
-        return
+    # Cada cobro va a la caja abierta de SU área (Celulares o Cómputo).
+    from app.utils.areas import AREA_CELULARES, sin_filtro_area
+    cache = {}
     for obj in nuevos:
-        obj.turno_caja_id = turno_id
+        area = getattr(obj, "area", None) or AREA_CELULARES
+        if area not in cache:
+            with session.no_autoflush, sin_filtro_area():
+                cache[area] = (
+                    session.query(TurnoCaja.id)
+                    .filter(TurnoCaja.estado == TURNO_ABIERTO, TurnoCaja.area == area)
+                    .order_by(TurnoCaja.id.desc())
+                    .limit(1)
+                    .scalar()
+                )
+        if cache[area] is not None:
+            obj.turno_caja_id = cache[area]
 
 
 def registrar_vinculacion_automatica() -> None:
@@ -231,9 +243,11 @@ def calcular_resumen_turno(db: Session, turno: TurnoCaja) -> dict:
 def ultimo_efectivo_contado(db: Session) -> Decimal | None:
     """Efectivo que quedó contado en el último cierre (sugerencia para el
     efectivo inicial de la siguiente apertura)."""
+    from app.utils.areas import area_para_crear
     ultimo = (
         db.query(TurnoCaja)
-        .filter(TurnoCaja.estado != TURNO_ABIERTO, TurnoCaja.efectivo_contado.isnot(None))
+        .filter(TurnoCaja.estado != TURNO_ABIERTO, TurnoCaja.efectivo_contado.isnot(None),
+                TurnoCaja.area == area_para_crear())
         .order_by(TurnoCaja.fecha_cierre.desc())
         .first()
     )

@@ -8,7 +8,7 @@
 {% if actual %}
   <div class="m-head">
     <div>
-      <h1 class="m-title">Caja de hoy</h1>
+      <h1 class="m-title">Caja de hoy · {{ nombre_area(area_vista() or "celulares") }}</h1>
       <div class="m-sub">Caja #{{ actual.id }} · abierta {{ a_hora_local(actual.fecha_apertura).strftime('%d/%m/%Y %I:%M %p') }} por {{ actual.abierta_por }}</div>
     </div>
     <div class="m-acciones">
@@ -65,7 +65,7 @@
 {% else %}
   <div class="m-head">
     <div>
-      <h1 class="m-title">Caja cerrada</h1>
+      <h1 class="m-title">Caja cerrada · {{ nombre_area(area_vista() or "celulares") }}</h1>
       <div class="m-sub">Cuenta el efectivo con que empiezas el turno y abre la caja.</div>
     </div>
   </div>
@@ -100,7 +100,7 @@
       <tbody>
         {% for t in historial %}
         <tr style="cursor:pointer;" onclick="window.location='/caja/turnos/{{ t.id }}'">
-          <td><a href="/caja/turnos/{{ t.id }}" style="color:var(--text); font-weight:700;">#{{ t.id }}</a>{% if t.estado == 'abierta' %} <span class="m-ok" style="font-size:12px;">· abierta</span>{% endif %}</td>
+          <td><a href="/caja/turnos/{{ t.id }}" style="color:var(--text); font-weight:700;">#{{ t.id }}</a>{% if t.estado == 'abierta' %} <span class="m-ok" style="font-size:12px;">· abierta</span>{% endif %}{% if not area_vista() %}<div class="help">{{ nombre_area(t.area) }}</div>{% endif %}</td>
           <td>{{ a_hora_local(t.fecha_apertura).strftime('%d/%m/%Y %I:%M %p') }}<div class="help">{{ t.abierta_por }}</div></td>
           <td>{% if t.fecha_cierre %}{{ a_hora_local(t.fecha_cierre).strftime('%d/%m/%Y %I:%M %p') }}<div class="help">{{ t.cerrada_por }}{% if t.cerrada_tarde %} · otro día{% endif %}</div>{% else %}<span class="m-muted">—</span>{% endif %}</td>
           <td class="num">{{ t.monto_inicial|moneda(moneda) }}</td>

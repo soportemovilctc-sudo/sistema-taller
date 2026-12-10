@@ -143,7 +143,7 @@ def cxc_pagar(cxc_id: int, request: Request, monto: str = Form(""), forma_pago: 
             efectivo=mx_efectivo, tarjeta=mx_tarjeta, banco_tarjeta=mx_banco_tarjeta, transferencia=mx_transferencia,
             banco_transferencia=mx_banco_transferencia, ref_transferencia=mx_ref_transferencia))
     if forma_pago == "Efectivo":
-        mensaje_caja = verificar_caja(db)
+        mensaje_caja = verificar_caja(db, cxc.area)
         if mensaje_caja:
             flash(request, f"No se registró el pago en efectivo. {mensaje_caja}", "error")
             return RedirectResponse(f"/cxc/{cxc_id}", status_code=303)
@@ -172,7 +172,7 @@ def _pagar_mixto(request, db, usuario, cxc, campos):
         flash(request, str(e), "error")
         return RedirectResponse(f"/cxc/{cxc.id}", status_code=303)
     if any(p["forma"] == "Efectivo" for p in partes):
-        mensaje_caja = verificar_caja(db)
+        mensaje_caja = verificar_caja(db, cxc.area)
         if mensaje_caja:
             flash(request, f"No se registró el pago: lleva efectivo. {mensaje_caja}", "error")
             return RedirectResponse(f"/cxc/{cxc.id}", status_code=303)

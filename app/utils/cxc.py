@@ -12,6 +12,7 @@
 Los pagos se registran en partes, en Efectivo (a la caja abierta),
 Transferencia o Tarjeta (al banco elegido). Nada se borra: se anula con
 motivo y deja de contar."""
+from app.utils.areas import sin_filtro
 from datetime import datetime
 from decimal import Decimal
 
@@ -36,6 +37,7 @@ def q(v) -> Decimal:
     return to_decimal(v or 0).quantize(Decimal("0.01"))
 
 
+@sin_filtro  # correlativo único en todo el sistema (las dos áreas)
 def generar_numero(db: Session) -> str:
     ultimo = db.query(CuentaPorCobrar).order_by(CuentaPorCobrar.id.desc()).first()
     return siguiente_numero(ultimo.numero if ultimo else None, "CXC")

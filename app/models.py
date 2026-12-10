@@ -167,6 +167,8 @@ def parse_condiciones_servicio(texto):
 
 class Usuario(Base):
     __tablename__ = "usuarios"
+    # Área que ve un usuario que no es admin (celulares | computo); vacío = celulares.
+    area = Column(String(20), nullable=True)
 
     id = Column(Integer, primary_key=True)
     username = Column(String(50), unique=True, nullable=False, index=True)
@@ -196,6 +198,8 @@ class Usuario(Base):
 
 class Tecnico(Base):
     __tablename__ = "tecnicos"
+    # Área del taller (ver app/utils/areas.py): celulares | computo.
+    area = Column(String(20), nullable=False, server_default="celulares", index=True)
 
     id = Column(Integer, primary_key=True)
     nombre = Column(String(150), nullable=False)
@@ -268,6 +272,8 @@ METODOS_BLOQUEO = {
 
 class OrdenServicio(Base):
     __tablename__ = "ordenes_servicio"
+    # Área del taller (ver app/utils/areas.py): celulares | computo.
+    area = Column(String(20), nullable=False, server_default="celulares", index=True)
 
     id = Column(Integer, primary_key=True)
     numero_orden = Column(String(20), unique=True, nullable=False, index=True)
@@ -410,6 +416,8 @@ class OrdenRepuesto(Base):
     Cada registro descuenta existencia del producto y genera una venta
     (ver app/routers/ordenes.py) para que quede reflejado en reportes."""
     __tablename__ = "orden_repuestos"
+    # Área del taller (ver app/utils/areas.py): celulares | computo.
+    area = Column(String(20), nullable=False, server_default="celulares", index=True)
 
     id = Column(Integer, primary_key=True)
     orden_id = Column(Integer, ForeignKey("ordenes_servicio.id"), nullable=False)
@@ -459,6 +467,8 @@ class OrdenServicioExtra(Base):
     precio de catálogo), para que un cambio posterior en el catálogo no
     altere órdenes o facturas ya emitidas."""
     __tablename__ = "orden_servicios_extra"
+    # Área del taller (ver app/utils/areas.py): celulares | computo.
+    area = Column(String(20), nullable=False, server_default="celulares", index=True)
 
     id = Column(Integer, primary_key=True)
     orden_id = Column(Integer, ForeignKey("ordenes_servicio.id"), nullable=False)
@@ -491,6 +501,8 @@ class HistorialEstado(Base):
 class Pago(Base):
     """Abono registrado sobre una orden de servicio."""
     __tablename__ = "pagos"
+    # Área del taller (ver app/utils/areas.py): celulares | computo.
+    area = Column(String(20), nullable=False, server_default="celulares", index=True)
 
     id = Column(Integer, primary_key=True)
     orden_id = Column(Integer, ForeignKey("ordenes_servicio.id"), nullable=False)
@@ -525,6 +537,8 @@ class Categoria(Base):
 
 class Producto(Base):
     __tablename__ = "productos"
+    # Área del taller (ver app/utils/areas.py): celulares | computo.
+    area = Column(String(20), nullable=False, server_default="celulares", index=True)
 
     id = Column(Integer, primary_key=True)
     codigo = Column(String(50), unique=True, nullable=False, index=True)
@@ -546,6 +560,8 @@ class Producto(Base):
 
 class MovimientoInventario(Base):
     __tablename__ = "movimientos_inventario"
+    # Área del taller (ver app/utils/areas.py): celulares | computo.
+    area = Column(String(20), nullable=False, server_default="celulares", index=True)
 
     id = Column(Integer, primary_key=True)
     producto_id = Column(Integer, ForeignKey("productos.id"), nullable=False)
@@ -566,6 +582,8 @@ class MovimientoInventario(Base):
 
 class Venta(Base):
     __tablename__ = "ventas"
+    # Área del taller (ver app/utils/areas.py): celulares | computo.
+    area = Column(String(20), nullable=False, server_default="celulares", index=True)
 
     id = Column(Integer, primary_key=True)
     numero_venta = Column(String(20), unique=True, nullable=False, index=True)
@@ -589,6 +607,8 @@ class Venta(Base):
 
 class DetalleVenta(Base):
     __tablename__ = "detalle_ventas"
+    # Área del taller (ver app/utils/areas.py): celulares | computo.
+    area = Column(String(20), nullable=False, server_default="celulares", index=True)
 
     id = Column(Integer, primary_key=True)
     venta_id = Column(Integer, ForeignKey("ventas.id"), nullable=False)
@@ -612,6 +632,8 @@ class MovimientoFinanciero(Base):
     aparte, se reutiliza esta misma para que Contabilidad, Reportes y el
     Dashboard sigan viendo automáticamente todo lo que pasa por Caja."""
     __tablename__ = "movimientos_financieros"
+    # Área del taller (ver app/utils/areas.py): celulares | computo.
+    area = Column(String(20), nullable=False, server_default="celulares", index=True)
 
     id = Column(Integer, primary_key=True)
     tipo = Column(String(10), nullable=False)  # ingreso | gasto
@@ -844,6 +866,8 @@ class Factura(Base):
     de servicio. Una vez emitida una factura FISCAL no debe editarse ni
     borrarse: solo puede anularse, conservando el número consumido."""
     __tablename__ = "facturas"
+    # Área del taller (ver app/utils/areas.py): celulares | computo.
+    area = Column(String(20), nullable=False, server_default="celulares", index=True)
 
     id = Column(Integer, primary_key=True)
     orden_id = Column(Integer, ForeignKey("ordenes_servicio.id"), nullable=True)
@@ -941,6 +965,8 @@ TURNO_CERRADO = "cerrada"
 
 class TurnoCaja(Base):
     __tablename__ = "turnos_caja"
+    # Área del taller (ver app/utils/areas.py): celulares | computo.
+    area = Column(String(20), nullable=False, server_default="celulares", index=True)
 
     id = Column(Integer, primary_key=True)
     estado = Column(String(10), nullable=False, default=TURNO_ABIERTO, index=True)
@@ -1000,6 +1026,8 @@ MOTIVO_REVERSION_AJUSTE = "Reversión de ajuste"
 
 class AjusteInventario(Base):
     __tablename__ = "ajustes_inventario"
+    # Área del taller (ver app/utils/areas.py): celulares | computo.
+    area = Column(String(20), nullable=False, server_default="celulares", index=True)
 
     id = Column(Integer, primary_key=True)
     numero = Column(String(20), unique=True, nullable=False, index=True)
@@ -1106,6 +1134,8 @@ CATEGORIA_COMPRA_MERCADERIA = "Compras"
 
 class SolicitudCompra(Base):
     __tablename__ = "solicitudes_compra"
+    # Área del taller (ver app/utils/areas.py): celulares | computo.
+    area = Column(String(20), nullable=False, server_default="celulares", index=True)
 
     id = Column(Integer, primary_key=True)
     numero = Column(String(20), unique=True, nullable=False, index=True)  # SC-000001
@@ -1146,6 +1176,8 @@ class SolicitudCompraDetalle(Base):
 
 class RecepcionCompra(Base):
     __tablename__ = "recepciones_compra"
+    # Área del taller (ver app/utils/areas.py): celulares | computo.
+    area = Column(String(20), nullable=False, server_default="celulares", index=True)
 
     id = Column(Integer, primary_key=True)
     numero = Column(String(20), unique=True, nullable=False, index=True)  # RC-000001
@@ -1238,6 +1270,8 @@ ESTADOS_COTIZACION = {COTIZACION_VIGENTE: "Vigente", COTIZACION_ACEPTADA: "Vendi
 
 class Cotizacion(Base):
     __tablename__ = "cotizaciones"
+    # Área del taller (ver app/utils/areas.py): celulares | computo.
+    area = Column(String(20), nullable=False, server_default="celulares", index=True)
 
     id = Column(Integer, primary_key=True)
     numero = Column(String(20), unique=True, nullable=False)  # COT-000001
@@ -1364,6 +1398,8 @@ CXC_PENDIENTE, CXC_PAGADA, CXC_ANULADA = "pendiente", "pagada", "anulada"
 
 class CuentaPorCobrar(Base):
     __tablename__ = "cuentas_por_cobrar"
+    # Área del taller (ver app/utils/areas.py): celulares | computo.
+    area = Column(String(20), nullable=False, server_default="celulares", index=True)
 
     id = Column(Integer, primary_key=True)
     numero = Column(String(20), unique=True, nullable=False, index=True)
@@ -1405,6 +1441,8 @@ class CuentaPorCobrar(Base):
 
 class CxCPago(Base):
     __tablename__ = "cxc_pagos"
+    # Área del taller (ver app/utils/areas.py): celulares | computo.
+    area = Column(String(20), nullable=False, server_default="celulares", index=True)
 
     id = Column(Integer, primary_key=True)
     cxc_id = Column(Integer, ForeignKey("cuentas_por_cobrar.id"), nullable=False, index=True)

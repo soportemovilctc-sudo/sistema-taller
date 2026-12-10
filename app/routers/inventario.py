@@ -298,11 +298,14 @@ def inventario_crear(
     costo: str = Form("0"), precio_venta: str = Form("0"), existencia: int = Form(0),
     stock_minimo: int = Form(0), stock_maximo: str = Form(""), proveedor: str = Form(""), caja: str = Form(""),
     precios_incluyen_impuesto: bool = Form(False), costo_incluye_isv: bool = Form(False), precio_incluye_isv: bool = Form(False),
+    area: str = Form(""),
     db: Session = Depends(get_db), usuario=Depends(login_required),
 ):
-    existe = db.query(Producto).filter(Producto.codigo == codigo.strip()).first()
+    from app.utils.areas import sin_filtro_area
+    with sin_filtro_area():  # el código es único en las dos áreas
+        existe = db.query(Producto).filter(Producto.codigo == codigo.strip()).first()
     if existe:
-        flash(request, "Ya existe un producto con ese código.", "error")
+        flash(request, "Ya existe un producto con ese código" + (" (en la otra área)." if existe.area != (usuario.get("area") or "celulares") and usuario.get("rol") != "admin" else "."), "error")
         return RedirectResponse("/inventario/nuevo", status_code=303)
     if not _categoria_valida(db, categoria):
         flash(request, "Esa categoría no existe. Créala primero en Inventario → Categorías.", "error")
@@ -314,7 +317,9 @@ def inventario_crear(
         costo_final = _quitar_impuesto(costo_final, tasa)
     if precios_incluyen_impuesto or precio_incluye_isv:
         precio_final = _quitar_impuesto(precio_final, tasa)
+    from app.utils.areas import AREAS as _AREAS
     producto = Producto(
+        area=area if (usuario.get("rol") == "admin" and area in _AREAS) else None,
         codigo=codigo.strip(), nombre=nombre.strip(), categoria=categoria, marca=marca,
         costo=costo_final, precio_venta=precio_final,
         # Las unidades ya no se cargan al crear el producto: solo entran con
@@ -350,6 +355,7 @@ def inventario_actualizar(
     costo: str = Form("0"), precio_venta: str = Form("0"), stock_minimo: int = Form(0), stock_maximo: str = Form(""),
     proveedor: str = Form(""), caja: str = Form(""), estado: str = Form("activo"),
     precios_incluyen_impuesto: bool = Form(False), costo_incluye_isv: bool = Form(False), precio_incluye_isv: bool = Form(False),
+    area: str = Form(""),
     db: Session = Depends(get_db), usuario=Depends(login_required),
 ):
     producto = db.get(Producto, producto_id)
@@ -371,6 +377,10 @@ def inventario_actualizar(
             "stock_minimo": max(0, stock_minimo), "stock_maximo": _stock_max(stock_maximo), "proveedor": proveedor, "caja": caja.strip(),
             "estado": "inactivo" if estado == "inactivo" else "activo",
         }, usuario["nombre_completo"], "editar")
+        from app.utils.areas import AREAS as _AREAS, nombre_area
+        if usuario.get("rol") == "admin" and area in _AREAS and area != producto.area:
+            producto.area = area
+            cambiados = list(cambiados or []) + [f"pasa a {nombre_area(area)}"]
         db.commit()
         flash(request, ("Producto actualizado: " + ", ".join(cambiados) + ".") if cambiados else "No había cambios que guardar.", "success")
     return RedirectResponse("/inventario", status_code=303)

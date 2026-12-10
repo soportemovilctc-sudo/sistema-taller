@@ -15,6 +15,14 @@
       </select>
     </div>
     <div class="field">
+      <label>Área</label>
+      <select name="area">
+        <option value="celulares" {{ 'selected' if u.area != 'computo' else '' }}>Celulares</option>
+        <option value="computo" {{ 'selected' if u.area == 'computo' else '' }}>Cómputo</option>
+      </select>
+      <div class="help">Lo que ve este usuario. Los administradores ven las dos áreas y eligen arriba.</div>
+    </div>
+    <div class="field">
       <label>Nueva contraseña</label>
       <input type="password" name="password" placeholder="Dejar en blanco para no cambiarla">
       <div class="help">Solo se actualiza la contraseña si escribes una nueva aquí.</div>

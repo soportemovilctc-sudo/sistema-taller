@@ -48,6 +48,15 @@
     </div>
     <div class="form-row">
       <div class="field"><label>Proveedor</label><input type="text" name="proveedor" value="{{ producto.proveedor if producto else '' }}"></div>
+      {% if usuario.rol == 'admin' %}
+      {% set _ap = producto.area if producto else (area_vista() or 'celulares') %}
+      <div class="field"><label>Área</label>
+        <select name="area">
+          <option value="celulares" {{ 'selected' if _ap != 'computo' else '' }}>Celulares</option>
+          <option value="computo" {{ 'selected' if _ap == 'computo' else '' }}>Cómputo</option>
+        </select>
+        <div class="help">Cómputo y Celulares tienen inventario aparte: cada uno solo ve y vende sus productos.</div></div>
+      {% endif %}
       <div class="field"><label>Caja</label><input type="text" name="caja" value="{{ producto.caja if producto else '' }}" placeholder="Ej: Caja 3"></div>
     </div>
     {% if producto %}

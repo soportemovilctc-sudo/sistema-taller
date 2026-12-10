@@ -29,6 +29,7 @@ def _sesion_desde_usuario(u: Usuario) -> dict:
         "dock_magnificacion": u.dock_magnificacion,
         "liquid_glass": u.liquid_glass,
         "mascota_ropa": u.mascota_ropa,
+        "area": u.area,
     }
 
 
@@ -54,6 +55,21 @@ def logout(request: Request):
     return RedirectResponse("/login", status_code=303)
 
 
+@router.post("/area/vista")
+def cambiar_vista_area(request: Request, vista: str = Form("todo"), usuario=Depends(roles_required("admin"))):
+    """El administrador elige qué ver: Celulares, Cómputo o Todo."""
+    from app.utils.areas import AREAS
+    request.session["area_vista"] = vista if vista in AREAS else "todo"
+    # Se vuelve a la misma pantalla si es una lista; una ficha (orden,
+    # factura...) puede no existir en la otra área, así que se va al inicio.
+    referer = request.headers.get("referer", "/")
+    from urllib.parse import urlparse
+    ruta = urlparse(referer).path or "/"
+    if any(ch.isdigit() for ch in ruta):
+        ruta = "/"
+    return RedirectResponse(ruta, status_code=303)
+
+
 @router.get("/usuarios")
 def usuarios_list(request: Request, db: Session = Depends(get_db), usuario=Depends(roles_required("admin"))):
     usuarios = db.query(Usuario).order_by(Usuario.nombre_completo).all()
@@ -67,9 +83,11 @@ def usuarios_crear(
     nombre_completo: str = Form(...),
     password: str = Form(...),
     rol: str = Form("tecnico"),
+    area: str = Form("celulares"),
     db: Session = Depends(get_db),
     usuario=Depends(roles_required("admin")),
 ):
+    from app.utils.areas import AREAS
     existe = db.query(Usuario).filter(Usuario.username == username.strip().lower()).first()
     if not existe:
         nuevo = Usuario(
@@ -77,6 +95,7 @@ def usuarios_crear(
             nombre_completo=nombre_completo.strip(),
             password_hash=hash_password(password),
             rol=rol,
+            area=area if area in AREAS else "celulares",
             activo=True,
         )
         db.add(nuevo)
@@ -109,9 +128,11 @@ def usuarios_actualizar(
     nombre_completo: str = Form(...),
     rol: str = Form("tecnico"),
     password: str = Form(""),
+    area: str = Form("celulares"),
     db: Session = Depends(get_db),
     usuario=Depends(roles_required("admin")),
 ):
+    from app.utils.areas import AREAS
     u = db.get(Usuario, usuario_id)
     if not u:
         flash(request, "Usuario no encontrado.", "error")
@@ -138,6 +159,7 @@ def usuarios_actualizar(
     u.username = nuevo_username
     u.nombre_completo = nombre_completo.strip()
     u.rol = rol
+    u.area = area if area in AREAS else "celulares"
     if password.strip():
         u.password_hash = hash_password(password.strip())
     db.commit()

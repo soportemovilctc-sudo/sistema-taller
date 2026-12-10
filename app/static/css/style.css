@@ -2320,3 +2320,11 @@ a.d5-orden:hover { background: color-mix(in srgb, var(--primary) 6%, transparent
 }
 @media (max-width: 900px) { body.menu-abierto .panda-mascota { visibility: hidden; } }
 button.enviando, input.enviando { opacity: .6; cursor: progress; }
+
+/* ---- Área: Celulares / Cómputo ---- */
+.area-vista { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--border); border-radius: 10px; background: var(--panel); flex: 0 0 auto; }
+.area-vista button { border: 0; background: transparent; color: var(--text-muted); font: inherit; font-size: 12.5px; font-weight: 600; padding: 5px 10px; border-radius: 7px; cursor: pointer; }
+.area-vista button.activa { background: var(--primary); color: #fff; }
+.area-vista button:not(.activa):hover { color: var(--text); background: var(--hair, rgba(255,255,255,.06)); }
+.area-chip { flex: 0 0 auto; font-size: 12.5px; font-weight: 700; padding: 5px 10px; border-radius: 999px; background: color-mix(in srgb, var(--primary) 18%, transparent); color: var(--primary-light, var(--primary)); }
+@media (max-width: 560px) { .area-vista button { padding: 5px 7px; font-size: 11.5px; } }

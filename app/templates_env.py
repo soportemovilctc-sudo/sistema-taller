@@ -256,3 +256,9 @@ templates.env.globals["mascota_visible"] = mascota_visible_plantilla
 # cómo quedaron; mientras tanto se usan las de dibujo (SVG).
 MASCOTAS_3D = True
 templates.env.globals["mascotas_3d"] = lambda: MASCOTAS_3D
+
+
+# Celulares / Cómputo (ver app/utils/areas.py)
+from app.utils.areas import area_actual as _area_actual, nombre_area as _nombre_area  # noqa: E402
+templates.env.globals["area_vista"] = _area_actual
+templates.env.globals["nombre_area"] = _nombre_area

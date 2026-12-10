@@ -6,13 +6,14 @@
     <div class="card-title">Usuarios del sistema</div>
     <div class="table-wrap">
     <table>
-      <thead><tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Estado</th><th></th></tr></thead>
+      <thead><tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Área</th><th>Estado</th><th></th></tr></thead>
       <tbody>
         {% for u in usuarios %}
         <tr>
           <td>{{ u.username }}</td>
           <td>{{ u.nombre_completo }}</td>
           <td>{{ {'admin': 'Administrador', 'tecnico': 'Técnico', 'vendedor': 'Caja'}.get(u.rol, u.rol) }}</td>
+          <td>{{ 'Las dos' if u.rol == 'admin' else ('Cómputo' if u.area == 'computo' else 'Celulares') }}</td>
           <td>{% if u.activo %}<span class="badge badge-listo-para-entregar">Activo</span>{% else %}<span class="badge badge-cancelado">Inactivo</span>{% endif %}</td>
           <td>
             <form method="post" action="/usuarios/{{ u.id }}/toggle" style="display:inline;">
@@ -44,6 +45,14 @@
           <option value="vendedor">Caja</option>
           <option value="admin">Administrador</option>
         </select>
+      </div>
+      <div class="field">
+        <label>Área</label>
+        <select name="area">
+          <option value="celulares">Celulares</option>
+          <option value="computo">Cómputo</option>
+        </select>
+        <div class="help">Lo que ve este usuario (los administradores ven las dos y eligen arriba).</div>
       </div>
       <button type="submit" class="btn btn-primary">Crear usuario</button>
     </form>

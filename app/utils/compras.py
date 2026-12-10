@@ -12,6 +12,7 @@
   * Nada se borra: una solicitud sin nada recibido se anula; una recepción
     queda siempre en el historial.
 """
+from app.utils.areas import sin_filtro
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
 
@@ -59,6 +60,7 @@ def _sin_isv(valor, con_isv: bool, tasa):
     return quitar_isv(valor, tasa) if con_isv else to_decimal(valor).quantize(CENT)
 
 
+@sin_filtro  # correlativo único en todo el sistema (las dos áreas)
 def _siguiente(db: Session, modelo, prefijo: str) -> str:
     ultimo = db.query(modelo).order_by(modelo.id.desc()).first()
     return siguiente_numero(ultimo.numero if ultimo else None, prefijo)

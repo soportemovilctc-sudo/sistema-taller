@@ -12,6 +12,7 @@
 
 Un ajuste NO es dinero: no crea MovimientoFinanciero ni toca Caja/Banco.
 """
+from app.utils.areas import sin_filtro
 from collections import OrderedDict
 from datetime import datetime
 from decimal import Decimal
@@ -60,6 +61,7 @@ def registrar_costos_automaticos() -> None:
 # ---------------------------------------------------------------------------
 # Crear / revertir un ajuste
 # ---------------------------------------------------------------------------
+@sin_filtro  # correlativo único en todo el sistema (las dos áreas)
 def _siguiente_numero_ajuste(db: Session) -> str:
     ultimo = db.query(AjusteInventario).order_by(AjusteInventario.id.desc()).first()
     return siguiente_numero(ultimo.numero if ultimo else None, "AJ")

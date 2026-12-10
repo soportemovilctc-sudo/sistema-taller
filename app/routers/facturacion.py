@@ -317,7 +317,7 @@ def factura_nueva_form(orden_id: int, request: Request, entregar: int = 0, db: S
     if not orden:
         flash(request, "Orden no encontrada.", "error")
         return RedirectResponse("/ordenes", status_code=303)
-    mensaje_caja = verificar_caja(db)
+    mensaje_caja = verificar_caja(db, orden.area)
     if mensaje_caja:
         flash(request, mensaje_caja, "error")
         return RedirectResponse(f"/ordenes/{orden_id}", status_code=303)
@@ -393,7 +393,7 @@ async def factura_crear(
         db.rollback()
         flash(request, f"La factura {reciente.numero_documento} de esta orden ya se había generado hace un momento (el botón se presionó dos veces). No se creó otra.", "success")
         return RedirectResponse(f"/facturas/{reciente.id}", status_code=303)
-    mensaje_caja = verificar_caja(db)
+    mensaje_caja = verificar_caja(db, orden.area)
     if mensaje_caja:
         flash(request, mensaje_caja, "error")
         return RedirectResponse(f"/ordenes/{orden_id}", status_code=303)

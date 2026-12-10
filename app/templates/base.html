@@ -126,6 +126,16 @@
         <input type="text" id="globalSearch" placeholder="Buscar orden, cliente, IMEI, marca, modelo...">
         <div class="search-results" id="searchResults"></div>
       </div>
+      {% if usuario.rol == 'admin' %}
+      <form method="post" action="/area/vista" class="area-vista" title="Qué área ver">
+        {% set _av = area_vista() or 'todo' %}
+        {% for v, t in [('celulares', 'Celulares'), ('computo', 'Cómputo'), ('todo', 'Todo')] %}
+        <button type="submit" name="vista" value="{{ v }}" class="{{ 'activa' if _av == v else '' }}" data-permitir-doble>{{ t }}</button>
+        {% endfor %}
+      </form>
+      {% elif usuario.area == 'computo' %}
+      <span class="area-chip" title="Estás en el área de Cómputo">Cómputo</span>
+      {% endif %}
       {% set _notif = notificaciones_taller() %}
       <a class="topbar-bell" href="/ordenes?estado={{ 'LISTO PARA ENTREGAR'|urlencode }}" title="Equipos listos para entregar">
         <svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>

@@ -1,6 +1,7 @@
 """Cálculos de las mejoras tomadas de Zafra: cuentas por cobrar con
 antigüedad, declaración de ISV, reorden de inventario, margen del
 inventario y cotizaciones."""
+from app.utils.areas import sin_filtro
 import urllib.parse
 from collections import OrderedDict
 from datetime import date, datetime, timedelta
@@ -175,6 +176,7 @@ def resumen_inventario(productos) -> dict:
 # ---------------------------------------------------------------------------
 # Cotizaciones
 # ---------------------------------------------------------------------------
+@sin_filtro  # correlativo único en todo el sistema (las dos áreas)
 def siguiente_numero_cotizacion(db: Session) -> str:
     from app.utils.numbering import siguiente_numero
     ultimo = db.query(Cotizacion).order_by(Cotizacion.id.desc()).first()

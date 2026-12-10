@@ -61,7 +61,9 @@ def servicios_rapidos_crear(
     except ValueError as e:
         return JSONResponse({"ok": False, "error": str(e)}, status_code=400)
 
-    existente = db.query(ServicioRapido).filter(ServicioRapido.nombre.ilike(nombre)).first()
+    from app.utils.areas import sin_filtro_area
+    with sin_filtro_area():  # el nombre es único en las dos áreas
+        existente = db.query(ServicioRapido).filter(ServicioRapido.nombre.ilike(nombre)).first()
     if existente:
         return JSONResponse({"ok": False, "error": f'Ya existe un servicio rápido llamado "{nombre}".'}, status_code=400)
 

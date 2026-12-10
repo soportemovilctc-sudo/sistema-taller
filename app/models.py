@@ -948,6 +948,8 @@ class ServicioRapido(Base):
     técnico puede aplicar con un clic al crear o editar una orden, en vez
     de escribir todo el diagnóstico a mano cada vez."""
     __tablename__ = "servicios_rapidos"
+    # Área del taller (ver app/utils/areas.py): celulares | computo.
+    area = Column(String(20), nullable=False, server_default="celulares", index=True)
 
     id = Column(Integer, primary_key=True)
     nombre = Column(String(120), nullable=False)

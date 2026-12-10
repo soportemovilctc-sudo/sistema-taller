@@ -112,7 +112,7 @@ def _modelos():
         m.OrdenServicio, m.OrdenRepuesto, m.OrdenServicioExtra, m.Pago, m.Producto,
         m.MovimientoInventario, m.Venta, m.DetalleVenta, m.MovimientoFinanciero, m.Factura,
         m.TurnoCaja, m.Cotizacion, m.SolicitudCompra, m.RecepcionCompra, m.AjusteInventario,
-        m.CuentaPorCobrar, m.CxCPago, m.Tecnico,
+        m.CuentaPorCobrar, m.CxCPago, m.Tecnico, m.ServicioRapido,
     ]
 
 

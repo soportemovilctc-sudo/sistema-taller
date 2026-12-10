@@ -173,6 +173,16 @@ check("(L) Celulares no ve marcas solo de cómputo (DELL)", '<option value="DELL
 r = adm.get("/catalogo")
 check("(L) Marcas y modelos abre bien", r.status_code == 200)
 
+# Servicios rápidos por área
+comp.post("/servicios-rapidos", data={"nombre": "Activación de Office", "cotizacion": "300", "dias_plazo": "1"})
+cel.post("/servicios-rapidos", data={"nombre": "Puerto de carga", "cotizacion": "500", "dias_plazo": "1"})
+j1, j2 = comp.get("/servicios-rapidos").json(), cel.get("/servicios-rapidos").json()
+n1, n2 = [x["nombre"] for x in j1["servicios"]], [x["nombre"] for x in j2["servicios"]]
+check("(M) Cómputo ve solo sus servicios rápidos", n1 == ["Activación de Office"], str(n1))
+check("(M) Celulares ve solo los suyos", n2 == ["Puerto de carga"], str(n2))
+r = comp.post("/servicios-rapidos", data={"nombre": "Puerto de carga", "cotizacion": "1"})
+check("(M) nombre repetido en la otra área no da error 500", r.status_code == 400, str(r.status_code))
+
 print()
 print("TODO BIEN" if not FALLOS else f"FALLARON {len(FALLOS)}: {FALLOS}")
 sys.exit(1 if FALLOS else 0)

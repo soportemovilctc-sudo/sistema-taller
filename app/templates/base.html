@@ -33,6 +33,14 @@
       </div>
       <button type="button" class="sidebar-cerrar" id="sidebarCerrar" aria-label="Cerrar menú"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
+    {% if usuario.rol == 'admin' %}
+    <form method="post" action="/area/vista" class="area-vista area-vista-menu" title="Qué área ver">
+      {% set _avm = area_vista() or 'todo' %}
+      {% for v, t in [('celulares', 'Celulares'), ('computo', 'Cómputo'), ('todo', 'Todo')] %}
+      <button type="submit" name="vista" value="{{ v }}" class="{{ 'activa' if _avm == v else '' }}">{{ t }}</button>
+      {% endfor %}
+    </form>
+    {% endif %}
     <nav class="nav-v5">
       <a class="nav-nueva" href="/ordenes/nueva"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nueva orden</a>
         <a class="nav-link {{ 'active' if request.url.path == '/' else '' }}" href="/"><svg class="ic-svg" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span>Inicio</span></a>
@@ -127,7 +135,7 @@
         <div class="search-results" id="searchResults"></div>
       </div>
       {% if usuario.rol == 'admin' %}
-      <form method="post" action="/area/vista" class="area-vista" title="Qué área ver">
+      <form method="post" action="/area/vista" class="area-vista area-vista-barra" title="Qué área ver">
         {% set _av = area_vista() or 'todo' %}
         {% for v, t in [('celulares', 'Celulares'), ('computo', 'Cómputo'), ('todo', 'Todo')] %}
         <button type="submit" name="vista" value="{{ v }}" class="{{ 'activa' if _av == v else '' }}" data-permitir-doble>{{ t }}</button>

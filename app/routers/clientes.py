@@ -46,6 +46,12 @@ def clientes_crear(
     db: Session = Depends(get_db),
     usuario=Depends(login_required),
 ):
+    from app.utils.areas import cliente_de_otra_area
+    existente = cliente_de_otra_area(db, telefono)  # mismo teléfono en la otra área: se usa ese
+    if existente:
+        db.commit()
+        flash(request, f"Ese teléfono ya era del cliente {existente.nombre}; ahora también sale en esta área.", "info")
+        return RedirectResponse(f"/clientes/{existente.id}", status_code=303)
     cliente = Cliente(nombre=nombre.strip(), telefono=telefono, whatsapp=whatsapp, dni=dni, rtn=rtn,
                        correo=correo, direccion=direccion, notas=notas)
     db.add(cliente)
@@ -68,6 +74,12 @@ def clientes_crear_rapido(
     nombre = (nombre or "").strip()
     if not nombre:
         return JSONResponse({"ok": False, "mensaje": "El nombre es obligatorio."}, status_code=400)
+    from app.utils.areas import cliente_de_otra_area
+    existente = cliente_de_otra_area(db, telefono)  # mismo teléfono en la otra área: se usa ese
+    if existente:
+        db.commit()
+        return JSONResponse({"ok": True, "id": existente.id, "nombre": existente.nombre, "telefono": existente.telefono,
+                             "ya_existia": True})
     cliente = Cliente(
         nombre=nombre,
         telefono=(telefono or "").strip(),

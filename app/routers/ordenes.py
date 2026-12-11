@@ -192,7 +192,12 @@ def _servicios_disponibles(db: Session):
     """Servicios activos del catálogo (ver app/routers/servicios.py), para
     el selector de 'Agregar servicio' en el detalle de la orden y al
     generar la factura."""
-    return db.query(Servicio).filter(Servicio.activo == True).order_by(Servicio.categoria, Servicio.nombre).all()  # noqa: E712
+    from app.utils.areas import area_actual
+    q = db.query(Servicio).filter(Servicio.activo == True)  # noqa: E712
+    area = area_actual()
+    if area:  # cada área ve sus servicios (y los que están en las dos)
+        q = q.filter(Servicio.area.in_((area, "ambas")))
+    return q.order_by(Servicio.categoria, Servicio.nombre).all()
 
 
 @router.get("/ordenes/nueva")

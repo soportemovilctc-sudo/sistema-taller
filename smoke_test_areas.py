@@ -228,6 +228,11 @@ check("(O) mismo teléfono en la otra área: usa el cliente existente, sin repet
 r = adm.get("/clientes")
 check("(O) admin en «Todo» ve toda la cartera", "ANA COMPUTO" in r.text and "SOLO CELULARES" in r.text)
 
+# Catálogo de servicios por área
+comp.post("/servicios/nuevo", data={"nombre": "MANTENIMIENTO CPU", "precio_venta": "1000"})
+r1, r2 = comp.get("/servicios"), cel.get("/servicios")
+check("(P) el servicio de Cómputo sale en Cómputo y no en Celulares", "MANTENIMIENTO CPU" in r1.text and "MANTENIMIENTO CPU" not in r2.text)
+
 print()
 print("TODO BIEN" if not FALLOS else f"FALLARON {len(FALLOS)}: {FALLOS}")
 sys.exit(1 if FALLOS else 0)

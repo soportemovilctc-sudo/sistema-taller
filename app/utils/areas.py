@@ -190,8 +190,16 @@ def _actualizar_cartera(session, nuevos):
     cobrar en la otra, pasa a estar en las dos («ambas»)."""
     from app import models as m
     for obj in session.new:
-        if isinstance(obj, m.Cliente) and getattr(obj, "area", None) not in AREAS + ("ambas",):
+        if isinstance(obj, (m.Cliente, m.Servicio)) and getattr(obj, "area", None) not in AREAS + ("ambas",):
             obj.area = area_para_crear()
+    # Un servicio del catálogo que se usa en una orden de la otra área pasa
+    # a salir en las dos.
+    for obj in nuevos:
+        if isinstance(obj, m.OrdenServicioExtra) and getattr(obj, "servicio_id", None):
+            with session.no_autoflush, sin_filtro_area():
+                serv = obj.__dict__.get("servicio") or session.get(m.Servicio, obj.servicio_id)
+            if serv is not None and getattr(serv, "area", None) not in (obj.area, "ambas", None):
+                serv.area = "ambas"
     for obj in nuevos:
         if not isinstance(obj, (m.OrdenServicio, m.Venta, m.Cotizacion, m.CuentaPorCobrar)):
             continue

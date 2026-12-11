@@ -19,7 +19,10 @@ router = APIRouter()
 
 @router.get("/servicios")
 def servicios_list(request: Request, q: str = "", db: Session = Depends(get_db), usuario=Depends(login_required)):
+    from app.utils.areas import area_actual
     query = db.query(Servicio)
+    if area_actual():  # cada área ve sus servicios (y los que están en las dos)
+        query = query.filter(Servicio.area.in_((area_actual(), "ambas")))
     if q:
         query = query.filter(Servicio.nombre.ilike(f"%{q}%"))
     servicios = query.order_by(Servicio.nombre).all()

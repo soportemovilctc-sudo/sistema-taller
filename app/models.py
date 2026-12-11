@@ -476,6 +476,9 @@ class Servicio(Base):
     Inventario). Ese costo permite calcular la utilidad del servicio en
     Reportes, igual que ya se hace con los productos del inventario."""
     __tablename__ = "servicios"
+    # En qué área sale en las listas: celulares | computo | ambas (ver app/utils/areas.py).
+    # El nombre sigue siendo único en todo el sistema.
+    area = Column(String(20), nullable=False, server_default="celulares")
 
     id = Column(Integer, primary_key=True)
     nombre = Column(String(150), unique=True, nullable=False, index=True)

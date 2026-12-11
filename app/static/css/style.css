@@ -2346,3 +2346,24 @@ button.enviando, input.enviando { opacity: .6; cursor: progress; }
 .modelo-item:hover, .modelo-item.activo { background: color-mix(in srgb, var(--primary) 16%, transparent); }
 .modelo-vacio { padding: 10px; font-size: 13px; color: var(--text-muted); }
 .modelo-vacio .btn-link { font-size: 13px; }
+
+/* ---- Listas desplegables y menús SIN transparencia ----
+   En temas con paneles translúcidos (Vidrio / Liquid Glass) las listas de
+   búsqueda dejaban ver lo de atrás y costaba leerlas. Aquí van sólidas:
+   el color del panel encima del fondo opaco del tema, sin desenfoque. */
+.modelo-lista, .search-results, .buscar-select-resultados, .action-bar-more-menu,
+.pwa-ayuda-caja, .panda-sugerencias, .panda-asistente, .modal-box {
+  background: linear-gradient(var(--panel-2), var(--panel-2)), linear-gradient(var(--bg-alt, var(--bg)), var(--bg-alt, var(--bg))) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  opacity: 1 !important;
+}
+:root[data-tema="vidrio"] .modelo-lista, :root[data-tema="vidrio"] .search-results,
+:root[data-tema="vidrio"] .buscar-select-resultados, :root[data-tema="vidrio"] .action-bar-more-menu,
+:root[data-liquid-glass="1"] .modelo-lista, :root[data-liquid-glass="1"] .search-results,
+:root[data-liquid-glass="1"] .buscar-select-resultados, :root[data-liquid-glass="1"] .action-bar-more-menu,
+:root[data-tema="vidrio"] .panda-asistente, :root[data-tema="vidrio"] .panda-sugerencias, :root[data-tema="vidrio"] .modal-box,
+:root[data-liquid-glass="1"] .panda-asistente, :root[data-liquid-glass="1"] .panda-sugerencias, :root[data-liquid-glass="1"] .modal-box {
+  background: var(--bg-alt, #0b1420) !important;
+}
+.modelo-lista, .buscar-select-resultados, .search-results { z-index: 80; }

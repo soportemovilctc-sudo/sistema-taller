@@ -273,91 +273,163 @@ function inicializarMarcaModelo() {
   var selectMarca = document.getElementById("selectMarca");
   var inputMarcaOtro = document.getElementById("inputMarcaOtro");
   var hiddenMarca = document.getElementById("hiddenMarca");
-  var selectModelo = document.getElementById("selectModelo");
-  var inputModeloOtro = document.getElementById("inputModeloOtro");
+  var buscar = document.getElementById("buscarModelo");
+  var lista = document.getElementById("listaModelos");
+  var inputModelo = document.getElementById("inputModeloOtro");
   var hiddenModelo = document.getElementById("hiddenModelo");
-  if (!selectMarca || !selectModelo) return;
+  if (!selectMarca || !buscar || !inputModelo) return;
 
   var mapaModelos = window.MARCA_MODELOS || {};
   var marcaActual = window.ORDEN_MARCA_ACTUAL || "";
   var modeloActual = window.ORDEN_MODELO_ACTUAL || "";
+  var activo = -1;
+  var resultados = [];
 
-  function poblarModelos(marca, modeloSeleccionado) {
-    selectModelo.innerHTML = "";
-    var modelos = mapaModelos[marca] || [];
-    var opcionVacia = document.createElement("option");
-    opcionVacia.value = "";
-    opcionVacia.textContent = modelos.length ? "Selecciona un modelo..." : "Sin modelos precargados";
-    selectModelo.appendChild(opcionVacia);
-    var coincide = false;
-    modelos.forEach(function (nombreModelo) {
-      var opt = document.createElement("option");
-      opt.value = nombreModelo;
-      opt.textContent = nombreModelo;
-      if (nombreModelo === modeloSeleccionado) { opt.selected = true; coincide = true; }
-      selectModelo.appendChild(opt);
-    });
-    var opcionOtro = document.createElement("option");
-    opcionOtro.value = "__otro__";
-    opcionOtro.textContent = "Otro modelo (especificar)";
-    selectModelo.appendChild(opcionOtro);
-
-    if (modeloSeleccionado && !coincide) {
-      opcionOtro.selected = true;
-      inputModeloOtro.style.display = "block";
-      inputModeloOtro.value = modeloSeleccionado;
-    } else {
-      inputModeloOtro.style.display = "none";
-    }
-    hiddenModelo.value = modeloSeleccionado || "";
+  function norm(t) {
+    return (t || "").toString().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]/g, "");
+  }
+  function marcaElegida() {
+    return selectMarca.value && selectMarca.value !== "__otro__" ? selectMarca.value : "";
   }
 
+  // --- Marca -------------------------------------------------------------
   function sincronizarMarca() {
     if (selectMarca.value === "__otro__") {
       inputMarcaOtro.style.display = "block";
       hiddenMarca.value = inputMarcaOtro.value;
-      poblarModelos("", "");
     } else {
       inputMarcaOtro.style.display = "none";
       hiddenMarca.value = selectMarca.value;
-      poblarModelos(selectMarca.value, "");
     }
+    buscar.placeholder = marcaElegida() ? "Buscar modelo de " + marcaElegida() + "..." : "Buscar modelo (todas las marcas)...";
+    if (document.activeElement === buscar) mostrar();
   }
 
-  function sincronizarModelo() {
-    if (selectModelo.value === "__otro__") {
-      inputModeloOtro.style.display = "block";
-      hiddenModelo.value = inputModeloOtro.value;
-    } else {
-      inputModeloOtro.style.display = "none";
-      hiddenModelo.value = selectModelo.value;
-    }
+  // --- Modelo: la barra de abajo siempre visible es el valor final ---------
+  function ponerModelo(valor) {
+    inputModelo.value = valor;
+    hiddenModelo.value = valor;
+  }
+  inputModelo.addEventListener("input", function () { hiddenModelo.value = inputModelo.value; });
+
+  // --- Buscador ------------------------------------------------------------
+  // Coincide si cada palabra escrita es el inicio de alguna palabra del
+  // modelo o de la marca («a15» encuentra «Galaxy A15» pero no «Nokia 150»;
+  // «sam a15» y «galaxya15» también funcionan).
+  function inicios(texto) {
+    var palabras = (texto || "").split(/[\s\-_/().]+/).filter(Boolean);
+    var out = [];
+    for (var i = 0; i < palabras.length; i++) out.push(norm(palabras.slice(i).join("")));
+    return out;
+  }
+  function coincide(tokens, marca, modelo) {
+    var pref = inicios(modelo).concat(inicios(marca));
+    return tokens.every(function (t) { return pref.some(function (p) { return p.indexOf(t) === 0; }); });
+  }
+  function candidatos(q) {
+    var marca = marcaElegida();
+    var out = [];
+    var marcas = marca ? [marca] : Object.keys(mapaModelos);
+    var tokens = q.split(/\s+/).map(norm).filter(Boolean);
+    var nq = norm(q);
+    marcas.forEach(function (m) {
+      (mapaModelos[m] || []).forEach(function (mo) {
+        if (!tokens.length || coincide(tokens, m, mo)) out.push({ marca: m, modelo: mo });
+      });
+    });
+    // Primero los que empiezan con lo escrito
+    out.sort(function (a, b) {
+      var ea = norm(a.modelo).indexOf(nq) === 0 ? 0 : 1, eb = norm(b.modelo).indexOf(nq) === 0 ? 0 : 1;
+      return ea - eb || a.modelo.localeCompare(b.modelo, "es", { numeric: true });
+    });
+    return out.slice(0, 40);
   }
 
-  // Estado inicial (nueva orden u orden existente)
+  function cerrar() {
+    lista.hidden = true;
+    buscar.setAttribute("aria-expanded", "false");
+    activo = -1;
+  }
+
+  function mostrar() {
+    var q = buscar.value.trim();
+    resultados = candidatos(q);
+    lista.innerHTML = "";
+    if (!resultados.length) {
+      var vacio = document.createElement("div");
+      vacio.className = "modelo-vacio";
+      if (q) {
+        vacio.innerHTML = "No está registrado. <button type=\"button\" class=\"btn-link\">Usar «" + q.replace(/[<>&"]/g, "") + "» como modelo nuevo</button>";
+        vacio.querySelector("button").addEventListener("mousedown", function (e) {
+          e.preventDefault(); ponerModelo(q); buscar.value = ""; cerrar();
+        });
+      } else {
+        vacio.textContent = marcaElegida() ? "Esta marca no tiene modelos guardados todavía. Escríbelo abajo." : "Elige una marca o escribe para buscar.";
+      }
+      lista.appendChild(vacio);
+    }
+    resultados.forEach(function (r, idx) {
+      var item = document.createElement("div");
+      item.className = "modelo-item";
+      item.setAttribute("role", "option");
+      item.innerHTML = "<span></span>" + (marcaElegida() ? "" : "<small></small>");
+      item.querySelector("span").textContent = r.modelo;
+      if (!marcaElegida()) item.querySelector("small").textContent = r.marca;
+      item.addEventListener("mousedown", function (e) { e.preventDefault(); elegir(idx); });
+      lista.appendChild(item);
+    });
+    lista.hidden = false;
+    buscar.setAttribute("aria-expanded", "true");
+    activo = -1;
+  }
+
+  function resaltar() {
+    Array.prototype.forEach.call(lista.querySelectorAll(".modelo-item"), function (el, i) {
+      el.classList.toggle("activo", i === activo);
+      if (i === activo) el.scrollIntoView({ block: "nearest" });
+    });
+  }
+
+  function elegir(idx) {
+    var r = resultados[idx];
+    if (!r) return;
+    if (!marcaElegida()) {
+      selectMarca.value = r.marca;
+      sincronizarMarca();
+    }
+    ponerModelo(r.modelo);
+    buscar.value = "";
+    cerrar();
+  }
+
+  buscar.addEventListener("input", mostrar);
+  buscar.addEventListener("focus", mostrar);
+  buscar.addEventListener("blur", function () { setTimeout(cerrar, 120); });
+  buscar.addEventListener("keydown", function (e) {
+    var n = lista.querySelectorAll(".modelo-item").length;
+    if (e.key === "ArrowDown") { e.preventDefault(); if (lista.hidden) mostrar(); activo = Math.min(n - 1, activo + 1); resaltar(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); activo = Math.max(0, activo - 1); resaltar(); }
+    else if (e.key === "Enter") {
+      e.preventDefault();  // no envía la orden por accidente
+      if (activo >= 0) elegir(activo);
+      else if (resultados.length) elegir(0);
+      else if (buscar.value.trim() && !resultados.length) { ponerModelo(buscar.value.trim()); buscar.value = ""; cerrar(); }
+    } else if (e.key === "Escape") { cerrar(); }
+  });
+
+  // --- Estado inicial (nueva orden u orden existente) ---------------------
   var opcionesMarca = Array.prototype.map.call(selectMarca.options, function (o) { return o.value; });
   if (marcaActual && opcionesMarca.indexOf(marcaActual) !== -1) {
     selectMarca.value = marcaActual;
-    inputMarcaOtro.style.display = "none";
-    poblarModelos(marcaActual, modeloActual);
   } else if (marcaActual) {
     selectMarca.value = "__otro__";
-    inputMarcaOtro.style.display = "block";
     inputMarcaOtro.value = marcaActual;
-    hiddenMarca.value = marcaActual;
-    poblarModelos("", modeloActual);
-    if (modeloActual) {
-      inputModeloOtro.style.display = "block";
-      inputModeloOtro.value = modeloActual;
-    }
-  } else {
-    poblarModelos("", "");
   }
+  sincronizarMarca();
+  ponerModelo(modeloActual);
 
   selectMarca.addEventListener("change", sincronizarMarca);
   inputMarcaOtro.addEventListener("input", function () { hiddenMarca.value = inputMarcaOtro.value; });
-  selectModelo.addEventListener("change", sincronizarModelo);
-  inputModeloOtro.addEventListener("input", function () { hiddenModelo.value = inputModeloOtro.value; });
 }
 
 

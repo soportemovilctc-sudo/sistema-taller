@@ -183,6 +183,30 @@ check("(M) Celulares ve solo los suyos", n2 == ["Puerto de carga"], str(n2))
 r = comp.post("/servicios-rapidos", data={"nombre": "Puerto de carga", "cotizacion": "1"})
 check("(M) nombre repetido en la otra área no da error 500", r.status_code == 400, str(r.status_code))
 
+# Modelos nuevos se guardan solos al crear la orden
+from app.models import ModeloEquipo, MarcaEquipo  # noqa: E402
+datos = {"cliente_id": str(cli_id), "tipo_equipo": "Laptop", "marca": "HP", "modelo": "Pavilion 15-eh1000", "falla_reportada": "LENTA",
+         "condicion": ["Sin daños visibles"], "cotizacion": "300", "recargo_pct": "0", "forma_pago": "Efectivo",
+         "abono_efectivo": "0", "abono_transferencia": "0", "abono_tarjeta": "0", "abono_otro": "0"}
+comp.post("/ordenes/nueva", data=datos, follow_redirects=False)
+datos2 = dict(datos, marca="Gateway", modelo="NE56R", tipo_equipo="Laptop")
+comp.post("/ordenes/nueva", data=datos2, follow_redirects=False)
+d = SessionLocal()
+mo = d.query(ModeloEquipo).join(MarcaEquipo).filter(MarcaEquipo.nombre == "HP", ModeloEquipo.nombre == "Pavilion 15-eh1000").first()
+mg = d.query(MarcaEquipo).filter(MarcaEquipo.nombre == "GATEWAY").first()
+check("(N) el modelo nuevo quedó guardado en Cómputo", mo is not None and mo.area == "computo", str(mo and mo.area))
+check("(N) la marca nueva también (en Cómputo)", mg is not None and mg.area == "computo" and len(mg.modelos) == 1)
+d.close()
+r = comp.get("/ordenes/nueva")
+check("(N) ya sale en el buscador de Cómputo", "Pavilion 15-eh1000" in r.text and "NE56R" in r.text)
+r = cel.get("/ordenes/nueva")
+check("(N) no sale en Celulares", "Pavilion 15-eh1000" not in r.text)
+comp.post("/ordenes/nueva", data=dict(datos, modelo="pavilion 15-EH1000"), follow_redirects=False)
+d = SessionLocal()
+n = d.query(ModeloEquipo).join(MarcaEquipo).filter(MarcaEquipo.nombre == "HP", ModeloEquipo.nombre.ilike("pavilion 15-eh1000")).count()
+check("(N) no se duplica si se escribe igual con otras mayúsculas", n == 1, str(n))
+d.close()
+
 print()
 print("TODO BIEN" if not FALLOS else f"FALLARON {len(FALLOS)}: {FALLOS}")
 sys.exit(1 if FALLOS else 0)

@@ -109,14 +109,22 @@ def sembrar_catalogo_equipos(db):
     ninguna marca (para no pisar lo que el usuario haya agregado o editado)."""
     from app.utils.catalogo_seed import MARCAS_SEED
 
-    if db.query(models.MarcaEquipo).count() > 0:
+    # Se mira solo lo de Celulares: las marcas de Cómputo las agrega una
+    # migración (0044) y no deben impedir la carga inicial de celulares.
+    if db.query(models.ModeloEquipo).filter(models.ModeloEquipo.area == "celulares").count() > 0:
         return
+    from app.utils.areas import MARCAS_SOLO_COMPUTO
     for orden, (nombre_marca, modelos) in enumerate(MARCAS_SEED.items()):
-        marca = models.MarcaEquipo(nombre=nombre_marca, orden=orden, activo=True)
-        db.add(marca)
-        db.flush()
+        area = "computo" if nombre_marca.upper() in MARCAS_SOLO_COMPUTO else "celulares"
+        marca = db.query(models.MarcaEquipo).filter(models.MarcaEquipo.nombre.ilike(nombre_marca)).first()
+        if marca is None:
+            marca = models.MarcaEquipo(nombre=nombre_marca, orden=orden, activo=True, area=area)
+            db.add(marca)
+            db.flush()
+        elif marca.area not in (area, "ambas"):
+            marca.area = "ambas"
         for nombre_modelo in modelos:
-            db.add(models.ModeloEquipo(marca_id=marca.id, nombre=nombre_modelo, activo=True))
+            db.add(models.ModeloEquipo(marca_id=marca.id, nombre=nombre_modelo, activo=True, area=area))
 
 
 @app.on_event("startup")

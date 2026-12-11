@@ -37,6 +37,9 @@ NOMBRES_AREA = {AREA_CELULARES: "Celulares", AREA_COMPUTO: "Cómputo"}
 VISTA_TODO = "todo"
 # Tipos de equipo que el administrador registra directo en Cómputo.
 TIPOS_COMPUTO = ("Laptop", "PC", "Todo en uno", "Monitor", "Impresora")
+# Marcas del catálogo que son solo de computadoras/impresoras: sus modelos
+# salen en Cómputo y no en Celulares.
+MARCAS_SOLO_COMPUTO = ("HP", "DELL", "LENOVO", "TOSHIBA", "ACER", "APPLE MAC", "CANON", "EPSON", "MSI", "ASUS", "MICROSOFT")
 
 _area: ContextVar = ContextVar("area_actual", default=None)
 

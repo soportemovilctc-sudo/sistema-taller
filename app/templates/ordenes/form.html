@@ -80,11 +80,14 @@
           <div class="help">¿Falta una marca? Agrégala en <a href="/catalogo" target="_blank">Marcas y modelos</a>. No es obligatoria si vas a agregar abajo un servicio sin costo.</div>
         </div>
         <div class="field">
-          <label>Modelo *</label>
-          <select id="selectModelo">
-            <option value="">Selecciona una marca primero...</option>
-          </select>
-          <input type="text" id="inputModeloOtro" placeholder="Escribe el modelo..." style="display:none; margin-top:6px;">
+          <label for="buscarModelo">Modelo *</label>
+          <div class="modelo-buscador">
+            <svg class="ic-lupa" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+            <input type="search" id="buscarModelo" placeholder="Buscar modelo..." autocomplete="off" role="combobox" aria-expanded="false" aria-controls="listaModelos">
+            <div class="modelo-lista" id="listaModelos" role="listbox" hidden></div>
+          </div>
+          <input type="text" id="inputModeloOtro" placeholder="Escribe el modelo..." autocomplete="off" style="margin-top:6px;">
+          <div class="help">¿No sale en el buscador? Escríbelo aquí: se guarda solo para la próxima vez.</div>
           <input type="hidden" name="modelo" id="hiddenModelo" value="{{ orden.modelo if orden else '' }}">
         </div>
       </div>

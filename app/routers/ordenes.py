@@ -75,6 +75,38 @@ def _opciones_formulario(db: Session, area: str | None = None):
     }
 
 
+
+def registrar_marca_modelo(db: Session, marca: str, modelo: str, area: str | None) -> None:
+    """Si el técnico escribió una marca o un modelo que todavía no está en
+    «Marcas y modelos», se guarda solo, para que la próxima vez ya salga en
+    el buscador. La marca nueva y el modelo nuevo quedan en el área de la
+    orden (Celulares o Cómputo). Nunca falla: si algo sale mal, la orden se
+    guarda igual."""
+    from app.models import ModeloEquipo
+    from app.utils.areas import AREA_CELULARES
+    marca = (marca or "").strip()
+    modelo = (modelo or "").strip()
+    if not marca or not modelo:
+        return
+    area = area or AREA_CELULARES
+    try:
+        with db.begin_nested():
+            m = db.query(MarcaEquipo).filter(MarcaEquipo.nombre.ilike(marca)).first()
+            if m is None:
+                m = MarcaEquipo(nombre=marca.upper(), orden=db.query(MarcaEquipo).count(), activo=True, area=area)
+                db.add(m)
+                db.flush()
+            elif m.area not in (area, "ambas"):
+                m.area = "ambas"
+            existe = db.query(ModeloEquipo).filter(ModeloEquipo.marca_id == m.id, ModeloEquipo.nombre.ilike(modelo)).first()
+            if existe is None:
+                db.add(ModeloEquipo(marca_id=m.id, nombre=modelo, activo=True, area=area))
+            elif existe.area != area and not existe.activo:
+                existe.activo = True
+            db.flush()
+    except Exception:
+        pass
+
 def _config(db: Session) -> Configuracion:
     cfg = db.get(Configuracion, 1)
     return cfg
@@ -465,6 +497,7 @@ def ordenes_crear(
                                banco_si_aplica(db, forma, banco_id))
             db.flush()
 
+    registrar_marca_modelo(db, orden.marca, orden.modelo, orden.area)
     db.commit()
 
     if repuestos_con_error:
@@ -742,6 +775,7 @@ def ordenes_actualizar(
             db.refresh(orden)
 
     recalcular_orden(orden)
+    registrar_marca_modelo(db, orden.marca, orden.modelo, orden.area)
     db.commit()
     mensaje = "Orden actualizada correctamente."
     if agregados:

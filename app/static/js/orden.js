@@ -311,6 +311,11 @@ function inicializarMarcaModelo() {
     hiddenModelo.value = valor;
   }
   inputModelo.addEventListener("input", function () { hiddenModelo.value = inputModelo.value; });
+  // Modelo escrito a mano: al salir del campo o con Enter, sigue el flujo.
+  inputModelo.addEventListener("change", function () { if (inputModelo.value.trim()) document.dispatchEvent(new CustomEvent("modelo-elegido")); });
+  inputModelo.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); if (inputModelo.value.trim()) document.dispatchEvent(new CustomEvent("modelo-elegido")); }
+  });
 
   // --- Buscador ------------------------------------------------------------
   // Coincide si cada palabra escrita es el inicio de alguna palabra del
@@ -361,7 +366,7 @@ function inicializarMarcaModelo() {
       if (q) {
         vacio.innerHTML = "No está registrado. <button type=\"button\" class=\"btn-link\">Usar «" + q.replace(/[<>&"]/g, "") + "» como modelo nuevo</button>";
         vacio.querySelector("button").addEventListener("mousedown", function (e) {
-          e.preventDefault(); ponerModelo(q); buscar.value = ""; cerrar();
+          e.preventDefault(); ponerModelo(q); buscar.value = ""; cerrar(); document.dispatchEvent(new CustomEvent("modelo-elegido"));
         });
       } else {
         vacio.textContent = marcaElegida() ? "Esta marca no tiene modelos guardados todavía. Escríbelo abajo." : "Elige una marca o escribe para buscar.";
@@ -400,6 +405,7 @@ function inicializarMarcaModelo() {
     ponerModelo(r.modelo);
     buscar.value = "";
     cerrar();
+    document.dispatchEvent(new CustomEvent("modelo-elegido"));
   }
 
   buscar.addEventListener("input", mostrar);
@@ -413,7 +419,7 @@ function inicializarMarcaModelo() {
       e.preventDefault();  // no envía la orden por accidente
       if (activo >= 0) elegir(activo);
       else if (resultados.length) elegir(0);
-      else if (buscar.value.trim() && !resultados.length) { ponerModelo(buscar.value.trim()); buscar.value = ""; cerrar(); }
+      else if (buscar.value.trim() && !resultados.length) { ponerModelo(buscar.value.trim()); buscar.value = ""; cerrar(); document.dispatchEvent(new CustomEvent("modelo-elegido")); }
     } else if (e.key === "Escape") { cerrar(); }
   });
 
@@ -453,6 +459,12 @@ function inicializarServicioRapido() {
   var campoDias = document.getElementById("srDias");
   var campoCotizacion = document.getElementById("srCotizacion");
   var campoRecargo = document.getElementById("srRecargoPct");
+  var campoTipo = document.getElementById("srTipo");
+  var campoCondiciones = document.getElementById("srCondiciones");
+  var campoDiagnostico = document.getElementById("srDiagnostico");
+  var campoCobro = document.getElementById("srCobro");
+  var campoLlevaRep = document.getElementById("srLlevaRepuesto");
+  var campoRepBuscar = document.getElementById("srRepuestoBuscar");
   var modalError = document.getElementById("srModalError");
   var btnGuardar = document.getElementById("srGuardar");
   var btnCancelar = document.getElementById("srCancelar");
@@ -548,11 +560,135 @@ function inicializarServicioRapido() {
       campoFechaEntrega.value = sumarDias(base, s.dias_plazo);
     }
 
-    if (campoCot) { campoCot.value = s.cotizacion || 0; dispararInput(campoCot); }
+    // Tipo de equipo, condición al recibir, diagnóstico y prioridad
+    var selTipo = document.querySelector('select[name="tipo_equipo"]');
+    if (selTipo && s.tipo_equipo) {
+      var hayTipo = Array.prototype.some.call(selTipo.options, function (o) { return o.value === s.tipo_equipo; });
+      if (hayTipo) selTipo.value = s.tipo_equipo;
+    }
+    marcarCondiciones(s.condiciones || []);
+    var campoDiag = document.querySelector('textarea[name="diagnostico"]');
+    if (campoDiag && s.diagnostico) campoDiag.value = s.diagnostico;
+    var selPrioridad = document.querySelector('select[name="prioridad"]');
+    if (selPrioridad && !selPrioridad.dataset.tocado) selPrioridad.value = "Normal";
+
+    // El cobro va como servicio en la orden (así la factura sale bien);
+    // si no tiene nombre de cobro, el precio queda en la cotización.
+    var precio = parseFloat(s.cotizacion || 0) || 0;
+    var filaCobro = null;
+    if (s.cobro_nombre) {
+      filaCobro = ponerServicioCobro(s.cobro_nombre, precio);
+      if (campoCot) { campoCot.value = 0; dispararInput(campoCot); }
+    } else if (campoCot) { campoCot.value = precio; dispararInput(campoCot); }
     if (campoPct) { campoPct.value = s.recargo_pct || 0; dispararInput(campoPct); }
 
-    preview.textContent = 'Aplicado: "' + s.nombre + '".';
+    flujo = { servicio: s, filaCobro: filaCobro, repuestoHecho: false };
+    preview.textContent = 'Aplicado: "' + s.nombre + '". Ahora: cliente → modelo → ' + (s.lleva_repuesto ? "repuesto." : "precio.");
+    setTimeout(siguientePaso, 50);
   }
+
+  // ---------- Flujo guiado: después de aplicar, el cursor va solo a lo
+  // que falta (cliente → modelo → repuesto o precio). ----------
+  var flujo = null;
+
+  function marcarCondiciones(lista) {
+    if (!lista.length) return;
+    var grid = document.getElementById("condicionGrid");
+    if (!grid) return;
+    lista.forEach(function (c) {
+      var cb = Array.prototype.find.call(grid.querySelectorAll('input[type="checkbox"]'), function (x) {
+        return normalizarParaComparar(x.value) === normalizarParaComparar(c);
+      });
+      if (cb) { cb.checked = true; cb.dispatchEvent(new Event("change", { bubbles: true })); }
+      else if (typeof window.agregarChip === "function") {
+        var inp = document.getElementById("condicionNuevaInput");
+        if (inp) { inp.value = c; window.agregarChip("condicionGrid", "condicionNuevaInput", "condicion"); }
+      }
+    });
+  }
+
+  function ponerServicioCobro(nombre, precio) {
+    var cont = document.getElementById("serviciosFilas");
+    if (!cont) return null;
+    var det = cont.closest("details"); if (det) det.open = true;
+    var filas = cont.querySelectorAll(".servicio-fila");
+    // Si ya hay una fila con ese mismo cobro, se reutiliza (no se duplica).
+    var fila = Array.prototype.find.call(filas, function (f) {
+      var n = f.querySelector('input[name="servicio_nombre"]').value.trim();
+      return !n || n.toUpperCase() === nombre.toUpperCase();
+    });
+    if (!fila) {
+      var btn = document.getElementById("servicioAgregarFila");
+      if (btn) btn.click();
+      filas = cont.querySelectorAll(".servicio-fila");
+      fila = filas[filas.length - 1];
+    }
+    var inNombre = fila.querySelector('input[name="servicio_nombre"]');
+    var inPrecio = fila.querySelector('input[name="servicio_precio"]');
+    inNombre.value = nombre;
+    dispararInput(inNombre);
+    inPrecio.value = precio ? precio.toFixed(2) : "";
+    dispararInput(inPrecio);
+    return fila;
+  }
+
+  function enfocar(el, seleccionar) {
+    if (!el) return;
+    el.scrollIntoView({ block: "center", behavior: "smooth" });
+    setTimeout(function () { el.focus(); if (seleccionar && el.select) el.select(); }, 250);
+  }
+
+  function modeloCorto(m) {
+    return (m || "").replace(/^\s*(galaxy)\s+/i, "").trim();
+  }
+
+  function siguientePaso() {
+    if (!flujo) return;
+    var s = flujo.servicio;
+    var cliente = document.getElementById("selectClienteId");
+    if (cliente && !cliente.value) {
+      var wrap = cliente.closest(".buscar-select-wrap");
+      enfocar(wrap ? wrap.querySelector(".buscar-select-input") : cliente);
+      return;
+    }
+    var modelo = document.getElementById("hiddenModelo");
+    if (modelo && !modelo.value.trim()) { enfocar(document.getElementById("buscarModelo")); return; }
+    if (s.lleva_repuesto && !flujo.repuestoHecho) {
+      var cont = document.getElementById("repuestosFilas");
+      if (cont) {
+        var det = cont.closest("details"); if (det) det.open = true;
+        var sel = cont.querySelector('select[name="repuesto_producto_id"]');
+        var wrapR = sel ? sel.closest(".buscar-select-wrap") : null;
+        var inR = wrapR ? wrapR.querySelector(".buscar-select-input") : null;
+        if (inR && !sel.value) {
+          inR.value = ((s.repuesto_buscar || "") + " " + modeloCorto(modelo.value)).trim();
+          enfocar(inR);
+          setTimeout(function () { dispararInput(inR); }, 300);
+          return;
+        }
+      }
+    }
+    if (flujo.filaCobro) {
+      enfocar(flujo.filaCobro.querySelector('input[name="servicio_precio"]'), true);
+    } else if (!s.lleva_repuesto) {
+      enfocar(document.getElementById("inputCotizacion"), true);
+    }
+    flujo = null;
+  }
+
+  // Avanzar cuando se completa cada paso
+  var selCliente = document.getElementById("selectClienteId");
+  if (selCliente) selCliente.addEventListener("change", function () { if (flujo && selCliente.value) setTimeout(siguientePaso, 80); });
+  document.addEventListener("modelo-elegido", function () { if (flujo) setTimeout(siguientePaso, 80); });
+  var contRep = document.getElementById("repuestosFilas");
+  if (contRep) contRep.addEventListener("change", function (e) {
+    if (flujo && e.target && e.target.name === "repuesto_producto_id" && e.target.value) {
+      flujo.repuestoHecho = true;
+      setTimeout(siguientePaso, 80);
+    }
+  });
+  var selPri = document.querySelector('select[name="prioridad"]');
+  if (selPri) selPri.addEventListener("change", function () { selPri.dataset.tocado = "1"; });
 
   function abrirModal(modoNuevo, servicio) {
     modo = modoNuevo;
@@ -569,6 +705,12 @@ function inicializarServicioRapido() {
       campoDias.value = servicio.dias_plazo || 0;
       campoCotizacion.value = servicio.cotizacion || 0;
       campoRecargo.value = servicio.recargo_pct || 0;
+      if (campoTipo) campoTipo.value = servicio.tipo_equipo || "";
+      if (campoCondiciones) campoCondiciones.value = (servicio.condiciones || []).join(", ");
+      if (campoDiagnostico) campoDiagnostico.value = servicio.diagnostico || "";
+      if (campoCobro) campoCobro.value = servicio.cobro_nombre || "";
+      if (campoLlevaRep) campoLlevaRep.checked = !!servicio.lleva_repuesto;
+      if (campoRepBuscar) campoRepBuscar.value = servicio.repuesto_buscar || "";
     } else {
       idEnEdicion = null;
       titulo.textContent = "Nuevo servicio rápido";
@@ -580,6 +722,12 @@ function inicializarServicioRapido() {
       campoDias.value = 0;
       campoCotizacion.value = 0;
       campoRecargo.value = 0;
+      if (campoTipo) campoTipo.value = "";
+      if (campoCondiciones) campoCondiciones.value = "";
+      if (campoDiagnostico) campoDiagnostico.value = "";
+      if (campoCobro) campoCobro.value = "";
+      if (campoLlevaRep) campoLlevaRep.checked = false;
+      if (campoRepBuscar) campoRepBuscar.value = "";
     }
     overlay.style.display = "flex";
     campoNombre.focus();
@@ -606,6 +754,12 @@ function inicializarServicioRapido() {
     datos.append("dias_plazo", campoDias.value || "0");
     datos.append("cotizacion", campoCotizacion.value || "0");
     datos.append("recargo_pct", campoRecargo.value || "0");
+    if (campoTipo) datos.append("tipo_equipo", campoTipo.value);
+    if (campoCondiciones) datos.append("condiciones", campoCondiciones.value);
+    if (campoDiagnostico) datos.append("diagnostico", campoDiagnostico.value);
+    if (campoCobro) datos.append("cobro_nombre", campoCobro.value);
+    if (campoLlevaRep) datos.append("lleva_repuesto", campoLlevaRep.checked ? "1" : "");
+    if (campoRepBuscar) datos.append("repuesto_buscar", campoRepBuscar.value);
 
     var url = modo === "editar" ? ("/servicios-rapidos/" + idEnEdicion + "/editar") : "/servicios-rapidos";
     btnGuardar.disabled = true;
@@ -658,7 +812,10 @@ function inicializarServicioRapido() {
       });
   }
 
-  select.addEventListener("change", actualizarPreview);
+  select.addEventListener("change", function () {
+    actualizarPreview();
+    if (servicioSeleccionado()) aplicarServicio();  // un toque y listo
+  });
   if (btnAplicar) btnAplicar.addEventListener("click", function () { aplicarServicio(); });
   if (btnAgregar) btnAgregar.addEventListener("click", function () { abrirModal("crear", null); });
   if (btnEditar) btnEditar.addEventListener("click", function () {

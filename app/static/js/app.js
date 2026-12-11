@@ -261,10 +261,14 @@ function inicializarBuscadorSelect(select) {
     lista.classList.add("show");
   }
 
+  // Cada palabra escrita debe aparecer (en cualquier orden): «pantal a15»
+  // encuentra «PANTALLA A15» y «juan perez» encuentra «JUAN CARLOS PEREZ».
   function filtrar(q) {
     if (!q) return opciones();
+    var palabras = q.split(/\s+/).filter(Boolean);
     return opciones().filter(function (o) {
-      return normalizarTextoBusqueda(o.textContent + " " + (o.dataset.categoria || "")).indexOf(q) !== -1;
+      var texto = normalizarTextoBusqueda(o.textContent + " " + (o.dataset.categoria || ""));
+      return palabras.every(function (p) { return texto.indexOf(p) !== -1; });
     });
   }
 

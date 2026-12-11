@@ -37,6 +37,20 @@ def _validar_datos(nombre: str, dias_plazo, cotizacion, recargo_pct):
     return nombre, dias, cot, pct
 
 
+def _extras(tipo_equipo, condiciones, diagnostico, cobro_nombre, lleva_repuesto, repuesto_buscar) -> dict:
+    """Los datos extra que llenan la orden de un toque. `condiciones` llega
+    separada por comas o por «|»."""
+    conds = [c.strip() for c in (condiciones or "").replace(",", "|").split("|") if c.strip()]
+    return {
+        "tipo_equipo": (tipo_equipo or "").strip() or None,
+        "condiciones": "|".join(conds) or None,
+        "diagnostico": (diagnostico or "").strip() or None,
+        "cobro_nombre": (cobro_nombre or "").strip().upper() or None,
+        "lleva_repuesto": str(lleva_repuesto).lower() in ("1", "true", "on", "si", "sí"),
+        "repuesto_buscar": (repuesto_buscar or "").strip() or None,
+    }
+
+
 @router.get("/servicios-rapidos")
 def servicios_rapidos_listar(db: Session = Depends(get_db), usuario=Depends(login_required)):
     servicios = db.query(ServicioRapido).order_by(ServicioRapido.orden, ServicioRapido.nombre).all()
@@ -53,6 +67,12 @@ def servicios_rapidos_crear(
     dias_plazo: str = Form("0"),
     cotizacion: str = Form("0"),
     recargo_pct: str = Form("0"),
+    tipo_equipo: str = Form(""),
+    condiciones: str = Form(""),
+    diagnostico: str = Form(""),
+    cobro_nombre: str = Form(""),
+    lleva_repuesto: str = Form(""),
+    repuesto_buscar: str = Form(""),
     db: Session = Depends(get_db),
     usuario=Depends(login_required),
 ):
@@ -72,6 +92,7 @@ def servicios_rapidos_crear(
         nombre=nombre, falla_reportada=falla_reportada, estado_fisico=estado_fisico,
         observaciones=observaciones, trabajo_realizado=trabajo_realizado,
         dias_plazo=dias, cotizacion=cot, recargo_pct=pct, orden=maximo_orden,
+        **_extras(tipo_equipo, condiciones, diagnostico, cobro_nombre, lleva_repuesto, repuesto_buscar),
     )
     db.add(servicio)
     db.commit()
@@ -89,6 +110,12 @@ def servicios_rapidos_editar(
     dias_plazo: str = Form("0"),
     cotizacion: str = Form("0"),
     recargo_pct: str = Form("0"),
+    tipo_equipo: str = Form(""),
+    condiciones: str = Form(""),
+    diagnostico: str = Form(""),
+    cobro_nombre: str = Form(""),
+    lleva_repuesto: str = Form(""),
+    repuesto_buscar: str = Form(""),
     db: Session = Depends(get_db),
     usuario=Depends(login_required),
 ):
@@ -100,9 +127,11 @@ def servicios_rapidos_editar(
     except ValueError as e:
         return JSONResponse({"ok": False, "error": str(e)}, status_code=400)
 
-    duplicado = db.query(ServicioRapido).filter(
-        ServicioRapido.nombre.ilike(nombre), ServicioRapido.id != servicio_id
-    ).first()
+    from app.utils.areas import sin_filtro_area
+    with sin_filtro_area():
+        duplicado = db.query(ServicioRapido).filter(
+            ServicioRapido.nombre.ilike(nombre), ServicioRapido.id != servicio_id
+        ).first()
     if duplicado:
         return JSONResponse({"ok": False, "error": f'Ya existe un servicio rápido llamado "{nombre}".'}, status_code=400)
 
@@ -114,6 +143,8 @@ def servicios_rapidos_editar(
     servicio.dias_plazo = dias
     servicio.cotizacion = cot
     servicio.recargo_pct = pct
+    for campo, valor in _extras(tipo_equipo, condiciones, diagnostico, cobro_nombre, lleva_repuesto, repuesto_buscar).items():
+        setattr(servicio, campo, valor)
     db.commit()
     return JSONResponse({"ok": True, "servicio": servicio.a_dict()})
 

@@ -421,8 +421,22 @@
     <div class="field"><label>Observaciones / Notas</label><textarea id="srObservaciones"></textarea></div>
     <div class="field"><label>Reparación / Trabajo</label><textarea id="srTrabajo"></textarea></div>
     <div class="form-row">
+      <div class="field"><label>Tipo de equipo</label>
+        <select id="srTipo"><option value="">(el que esté)</option>{% for tp in tipos_equipo %}<option value="{{ tp }}">{{ tp }}</option>{% endfor %}</select></div>
+      <div class="field"><label>Condición al recibir</label><input type="text" id="srCondiciones" list="srListaCondiciones" placeholder="Ej: Pantalla dañada">
+        <datalist id="srListaCondiciones">{% for c in condiciones_disponibles %}<option value="{{ c }}">{% endfor %}</datalist>
+        <div class="help">Se marca sola. Varias: sepáralas con coma.</div></div>
+    </div>
+    <div class="field"><label>Diagnóstico</label><textarea id="srDiagnostico"></textarea></div>
+    <div class="form-row">
+      <div class="field"><label>Cobro (sale como servicio en la orden)</label><input type="text" id="srCobro" list="listaServiciosNuevaOrden" placeholder="Ej: PUERTO"></div>
+      <div class="field"><label class="checkbox-chip" style="display:inline-flex; gap:8px; align-items:center;"><input type="checkbox" id="srLlevaRepuesto"> Lleva repuesto</label>
+        <input type="text" id="srRepuestoBuscar" placeholder="Buscar la pieza con... (ej: pantal)" style="margin-top:6px;">
+        <div class="help">Al llegar al repuesto se busca con esto + el modelo.</div></div>
+    </div>
+    <div class="form-row">
       <div class="field"><label>Plazo estimado (días)</label><input type="number" min="0" step="1" id="srDias" value="0"></div>
-      <div class="field"><label>Cotización (opcional, si el precio es fijo)</label><input type="number" min="0" step="0.01" id="srCotizacion" value="0"></div>
+      <div class="field"><label>Precio que se cobra</label><input type="number" min="0" step="0.01" id="srCotizacion" value="0"></div>
       <div class="field"><label>Recargo (%)</label><input type="number" min="0" step="0.01" id="srRecargoPct" value="0"></div>
     </div>
     <div id="srModalError" class="flash flash-error" style="display:none;"></div>

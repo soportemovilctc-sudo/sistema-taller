@@ -963,6 +963,14 @@ class ServicioRapido(Base):
     cotizacion = Column(Numeric(10, 2), default=0)
     recargo_pct = Column(Numeric(6, 2), default=0)
 
+    # Para llenar casi toda la orden de un toque (ver orden.js):
+    tipo_equipo = Column(String(30), nullable=True)        # Celular, Laptop... (vacío = el de siempre)
+    condiciones = Column(Text, nullable=True)              # condición al recibir, separadas por «|»
+    diagnostico = Column(Text, nullable=True)
+    cobro_nombre = Column(String(120), nullable=True)      # el cobro va como servicio en la orden con este nombre
+    lleva_repuesto = Column(Boolean, nullable=False, server_default="0", default=False)
+    repuesto_buscar = Column(String(60), nullable=True)    # palabra para buscar la pieza (p. ej. «pantal»)
+
     orden = Column(Integer, default=0)
     creado_en = Column(DateTime, default=datetime.utcnow)
 
@@ -979,6 +987,12 @@ class ServicioRapido(Base):
             "dias_plazo": self.dias_plazo or 0,
             "cotizacion": float(self.cotizacion or 0),
             "recargo_pct": float(self.recargo_pct or 0),
+            "tipo_equipo": self.tipo_equipo or "",
+            "condiciones": [c for c in (self.condiciones or "").split("|") if c.strip()],
+            "diagnostico": self.diagnostico or "",
+            "cobro_nombre": self.cobro_nombre or "",
+            "lleva_repuesto": bool(self.lleva_repuesto),
+            "repuesto_buscar": self.repuesto_buscar or "",
         }
 
 

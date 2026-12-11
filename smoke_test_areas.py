@@ -245,6 +245,17 @@ for ruta in ("/compras", "/compras/nueva", "/ajustes-inventario", "/proveedores"
 r = comp2.get("/inventario")
 check("(Q) en Inventario le salen los botones de Compras y Ajustes", 'href="/compras"' in r.text and 'href="/ajustes-inventario"' in r.text)
 
+# Los cambios de permiso se aplican sin cerrar sesión
+import time as _t  # noqa: E402
+d = SessionLocal()
+u = d.query(Usuario).filter(Usuario.username == "ar_cel").first(); u.inventario_completo = True; d.commit(); d.close()
+from app.utils import areas as _areas  # noqa: E402
+_orig = _t.time
+_t.time = lambda: _orig() + 120  # simula que pasó más de un minuto
+r = cel.get("/compras", follow_redirects=False)
+_t.time = _orig
+check("(R) al darle el permiso, Celulares entra a Compras sin cerrar sesión", r.status_code == 200, str(r.status_code))
+
 print()
 print("TODO BIEN" if not FALLOS else f"FALLARON {len(FALLOS)}: {FALLOS}")
 sys.exit(1 if FALLOS else 0)

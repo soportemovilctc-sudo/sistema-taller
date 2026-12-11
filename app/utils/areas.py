@@ -247,6 +247,7 @@ class AreaMiddleware:
         if scope.get("type") != "http":
             return await self.app(scope, receive, send)
         sesion = scope.get("session") or {}
+        _refrescar_usuario(sesion)
         token = fijar_area(area_de_sesion(sesion.get("usuario"), sesion.get("area_vista")))
         try:
             await self.app(scope, receive, send)
@@ -270,3 +271,34 @@ def cliente_de_otra_area(db, telefono: str):
             c.area = "ambas"
             return c
     return None
+
+
+def _refrescar_usuario(sesion) -> None:
+    """Cada minuto vuelve a leer de la base el rol, el área y los permisos
+    del usuario de la sesión, para que un cambio en «Usuarios» se aplique
+    sin tener que cerrar sesión. Si lo desactivaron, se le cierra la sesión.
+    Nunca falla."""
+    import time
+    usuario = sesion.get("usuario") if hasattr(sesion, "get") else None
+    if not usuario or not usuario.get("id"):
+        return
+    ahora = int(time.time())
+    if ahora - int(sesion.get("usuario_refrescado") or 0) < 60:
+        return
+    try:
+        from app.database import SessionLocal
+        from app.models import Usuario
+        db = SessionLocal()
+        try:
+            u = db.get(Usuario, usuario["id"])
+            if u is None or not u.activo:
+                sesion.pop("usuario", None)
+                return
+            nuevo = dict(usuario, rol=u.rol, area=u.area, inventario_completo=bool(u.inventario_completo))
+            if nuevo != usuario:
+                sesion["usuario"] = nuevo
+            sesion["usuario_refrescado"] = ahora
+        finally:
+            db.close()
+    except Exception:
+        pass

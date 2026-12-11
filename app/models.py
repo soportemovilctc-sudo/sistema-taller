@@ -178,6 +178,9 @@ class Usuario(Base):
     __tablename__ = "usuarios"
     # Área que ve un usuario que no es admin (celulares | computo); vacío = celulares.
     area = Column(String(20), nullable=True)
+    # Puede usar todo lo de inventario (compras, ajustes, reorden, proveedores,
+    # salidas, borrar productos) aunque no sea administrador.
+    inventario_completo = Column(Boolean, nullable=False, server_default="0", default=False)
 
     id = Column(Integer, primary_key=True)
     username = Column(String(50), unique=True, nullable=False, index=True)

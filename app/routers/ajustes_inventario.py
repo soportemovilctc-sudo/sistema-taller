@@ -30,7 +30,8 @@ from app.utils.turnos_caja import a_hora_local, hoy_local, inicio_dia_local_en_u
 
 router = APIRouter()
 BASE = "/ajustes-inventario"
-solo_admin = roles_required("admin")
+from app.deps import inventario_required  # noqa: E402
+solo_admin = inventario_required  # admin o «Inventario completo»
 
 
 def _fecha(valor: str):

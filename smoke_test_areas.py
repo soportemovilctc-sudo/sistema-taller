@@ -233,6 +233,18 @@ comp.post("/servicios/nuevo", data={"nombre": "MANTENIMIENTO CPU", "precio_venta
 r1, r2 = comp.get("/servicios"), cel.get("/servicios")
 check("(P) el servicio de Cómputo sale en Cómputo y no en Celulares", "MANTENIMIENTO CPU" in r1.text and "MANTENIMIENTO CPU" not in r2.text)
 
+# Permiso «Inventario completo» (ctc_computo)
+d = SessionLocal()
+u = d.query(Usuario).filter(Usuario.username == "ctc_computo").first(); u.inventario_completo = True; d.commit(); d.close()
+comp2 = entrar("ctc_computo")
+for ruta in ("/compras", "/compras/nueva", "/ajustes-inventario", "/proveedores", "/inventario/reorden"):
+    r = comp2.get(ruta, follow_redirects=False)
+    check(f"(Q) Cómputo con inventario completo entra a {ruta}", r.status_code == 200, str(r.status_code))
+    r = cel.get(ruta, follow_redirects=False)
+    check(f"(Q) la caja de Celulares sin permiso NO entra a {ruta}", r.status_code in (302, 303), str(r.status_code))
+r = comp2.get("/inventario")
+check("(Q) en Inventario le salen los botones de Compras y Ajustes", 'href="/compras"' in r.text and 'href="/ajustes-inventario"' in r.text)
+
 print()
 print("TODO BIEN" if not FALLOS else f"FALLARON {len(FALLOS)}: {FALLOS}")
 sys.exit(1 if FALLOS else 0)

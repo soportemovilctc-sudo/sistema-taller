@@ -31,3 +31,15 @@ def roles_required(*roles):
             raise SinPermiso()
         return usuario
     return dependency
+
+
+def puede_inventario(usuario) -> bool:
+    """Administrador, o usuario con el permiso «Inventario completo»."""
+    return bool(usuario) and (usuario.get("rol") == "admin" or bool(usuario.get("inventario_completo")))
+
+
+def inventario_required(request: Request):
+    usuario = login_required(request)
+    if not puede_inventario(usuario):
+        raise SinPermiso()
+    return usuario

@@ -262,3 +262,6 @@ templates.env.globals["mascotas_3d"] = lambda: MASCOTAS_3D
 from app.utils.areas import area_actual as _area_actual, nombre_area as _nombre_area  # noqa: E402
 templates.env.globals["area_vista"] = _area_actual
 templates.env.globals["nombre_area"] = _nombre_area
+
+from app.deps import puede_inventario as _puede_inventario  # noqa: E402
+templates.env.globals["puede_inventario"] = _puede_inventario

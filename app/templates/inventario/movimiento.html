@@ -10,7 +10,7 @@
       <div class="m-sub">{{ producto.codigo }}{% if producto.categoria %} · {{ producto.categoria }}{% endif %}{% if producto.caja %} · {{ producto.caja }}{% endif %} · historial detallado (kardex)</div>
     </div>
     <div class="m-acciones">
-      {% if usuario.rol == 'admin' %}<a href="/compras/nueva?producto_id={{ producto.id }}" class="btn btn-primary">Pedir más (compra)</a>{% endif %}
+      {% if puede_inventario(usuario) %}<a href="/compras/nueva?producto_id={{ producto.id }}" class="btn btn-primary">Pedir más (compra)</a>{% endif %}
       <a href="/inventario/{{ producto.id }}/editar" class="btn btn-outline">Editar</a>
     </div>
   </div>
@@ -72,7 +72,7 @@
   </details>
   {% endif %}
 
-  {% if usuario.rol == 'admin' %}
+  {% if puede_inventario(usuario) %}
   <details class="m-more">
     <summary>Salida o ajuste manual de este producto</summary>
     <form method="post" action="/inventario/{{ producto.id }}/movimiento" style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; margin-top:12px;">

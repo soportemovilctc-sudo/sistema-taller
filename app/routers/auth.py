@@ -30,6 +30,7 @@ def _sesion_desde_usuario(u: Usuario) -> dict:
         "liquid_glass": u.liquid_glass,
         "mascota_ropa": u.mascota_ropa,
         "area": u.area,
+        "inventario_completo": bool(u.inventario_completo),
     }
 
 
@@ -84,6 +85,7 @@ def usuarios_crear(
     password: str = Form(...),
     rol: str = Form("tecnico"),
     area: str = Form("celulares"),
+    inventario_completo: str = Form(""),
     db: Session = Depends(get_db),
     usuario=Depends(roles_required("admin")),
 ):
@@ -96,6 +98,7 @@ def usuarios_crear(
             password_hash=hash_password(password),
             rol=rol,
             area=area if area in AREAS else "celulares",
+            inventario_completo=bool(inventario_completo),
             activo=True,
         )
         db.add(nuevo)
@@ -129,6 +132,7 @@ def usuarios_actualizar(
     rol: str = Form("tecnico"),
     password: str = Form(""),
     area: str = Form("celulares"),
+    inventario_completo: str = Form(""),
     db: Session = Depends(get_db),
     usuario=Depends(roles_required("admin")),
 ):
@@ -160,6 +164,7 @@ def usuarios_actualizar(
     u.nombre_completo = nombre_completo.strip()
     u.rol = rol
     u.area = area if area in AREAS else "celulares"
+    u.inventario_completo = bool(inventario_completo)
     if password.strip():
         u.password_hash = hash_password(password.strip())
     db.commit()

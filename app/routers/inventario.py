@@ -17,6 +17,8 @@ from app.utils.calculations import to_decimal
 from app.utils.flash import flash
 from app.deps import login_required, roles_required
 
+from app.deps import puede_inventario, inventario_required  # noqa: E402
+
 router = APIRouter()
 
 # Columnas de la plantilla de carga masiva, en este orden exacto.
@@ -146,7 +148,7 @@ def categorias_toggle(
 @router.post("/inventario/categorias/{categoria_id}/eliminar")
 def categorias_eliminar(
     categoria_id: int, request: Request,
-    db: Session = Depends(get_db), usuario=Depends(roles_required("admin")),
+    db: Session = Depends(get_db), usuario=Depends(inventario_required),
 ):
     cat = db.get(Categoria, categoria_id)
     if not cat:
@@ -180,7 +182,7 @@ def inventario_list(request: Request, q: str = "", categoria: str = "", db: Sess
         "categorias_disponibles": _categorias_disponibles(db),
         "usuario": usuario, "stock_bajo_ids": stock_bajo_ids, "total_inversion": total_inversion,
         "ultimo_producto": ultimo_producto, "margen": margen,
-        "resumen": resumen_inventario(productos) if usuario.get("rol") == "admin" else None,
+        "resumen": resumen_inventario(productos) if puede_inventario(usuario) else None,
     })
 
 
@@ -329,7 +331,7 @@ def inventario_crear(
     )
     db.add(producto)
     db.commit()
-    if usuario.get("rol") == "admin":
+    if puede_inventario(usuario):
         flash(request, f"Producto {producto.codigo} creado con 0 unidades. Para que entren unidades, haz la solicitud de compra.", "success")
         return RedirectResponse(f"/compras/nueva?producto_id={producto.id}", status_code=303)
     flash(request, f"Producto {producto.codigo} creado con 0 unidades. Las unidades entran cuando el administrador registra la compra.", "success")
@@ -397,7 +399,7 @@ def _producto_en_uso(db: Session, producto: Producto) -> int:
 
 
 @router.post("/inventario/{producto_id}/eliminar")
-def inventario_eliminar(producto_id: int, request: Request, db: Session = Depends(get_db), usuario=Depends(roles_required("admin"))):
+def inventario_eliminar(producto_id: int, request: Request, db: Session = Depends(get_db), usuario=Depends(inventario_required)):
     """Elimina definitivamente un producto (no solo lo desactiva), dejando
     su código libre para reutilizarse. Solo se permite si el producto nunca
     se vendió (ni en una orden ni en el Punto de Venta); si ya tiene
@@ -454,7 +456,7 @@ def inventario_registrar_movimiento(
     if tipo == "entrada":
         flash(request, "Las unidades ya no entran a mano: se registran con una Compra (solicitud y luego recepción). Para corregir un conteo, usa Ajustes de inventario.", "error")
         return RedirectResponse(f"/inventario/{producto_id}/movimiento", status_code=303)
-    if tipo in ("salida", "ajuste") and usuario.get("rol") != "admin":
+    if tipo in ("salida", "ajuste") and not puede_inventario(usuario):
         flash(request, "Solo el administrador puede hacer salidas o ajustes de inventario. Las entradas sí se pueden registrar.", "error")
         return RedirectResponse(f"/inventario/{producto_id}/movimiento", status_code=303)
 
@@ -521,7 +523,7 @@ def inventario_ajustes_procesar(
     if tipo == "entrada":
         flash(request, "Las unidades ya no entran a mano: se registran con una Compra (solicitud y luego recepción).", "error")
         return RedirectResponse(destino, status_code=303)
-    if tipo in ("salida", "ajuste") and usuario.get("rol") != "admin":
+    if tipo in ("salida", "ajuste") and not puede_inventario(usuario):
         flash(request, "Solo el administrador puede hacer salidas o ajustes de inventario.", "error")
         return RedirectResponse(destino, status_code=303)
 

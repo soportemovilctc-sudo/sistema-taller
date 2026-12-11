@@ -19,7 +19,8 @@ from app.utils.compras import crear_solicitud, recibir, pagar_recepcion, anular_
 
 router = APIRouter()
 BASE = "/compras"
-solo_admin = roles_required("admin")
+from app.deps import inventario_required  # noqa: E402
+solo_admin = inventario_required  # admin o «Inventario completo»
 
 
 def _productos(db: Session):

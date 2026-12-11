@@ -24,6 +24,7 @@ from app.utils import mejoras as M
 
 router = APIRouter()
 solo_admin = roles_required("admin")
+from app.deps import inventario_required  # noqa: E402
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 MESES = ["", "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"]
 
@@ -116,7 +117,7 @@ def _datos_proveedor(form) -> dict:
 
 
 @router.get("/proveedores")
-def proveedores(request: Request, q: str = "", db: Session = Depends(get_db), usuario=Depends(solo_admin)):
+def proveedores(request: Request, q: str = "", db: Session = Depends(get_db), usuario=Depends(inventario_required)):
     consulta = db.query(Proveedor)
     if q.strip():
         like = f"%{q.strip()}%"
@@ -133,7 +134,7 @@ def proveedores(request: Request, q: str = "", db: Session = Depends(get_db), us
 
 
 @router.post("/proveedores/nuevo")
-async def proveedores_nuevo(request: Request, db: Session = Depends(get_db), usuario=Depends(solo_admin)):
+async def proveedores_nuevo(request: Request, db: Session = Depends(get_db), usuario=Depends(inventario_required)):
     datos = _datos_proveedor(await request.form())
     if not datos["nombre"]:
         flash(request, "Escribe el nombre del proveedor.", "error")
@@ -152,7 +153,7 @@ async def proveedores_nuevo(request: Request, db: Session = Depends(get_db), usu
 
 
 @router.get("/proveedores/{proveedor_id}")
-def proveedor_detalle(proveedor_id: int, request: Request, db: Session = Depends(get_db), usuario=Depends(solo_admin)):
+def proveedor_detalle(proveedor_id: int, request: Request, db: Session = Depends(get_db), usuario=Depends(inventario_required)):
     p = db.get(Proveedor, proveedor_id)
     if not p:
         return RedirectResponse("/proveedores", status_code=303)
@@ -167,7 +168,7 @@ def proveedor_detalle(proveedor_id: int, request: Request, db: Session = Depends
 
 
 @router.post("/proveedores/{proveedor_id}/editar")
-async def proveedor_editar(proveedor_id: int, request: Request, db: Session = Depends(get_db), usuario=Depends(solo_admin)):
+async def proveedor_editar(proveedor_id: int, request: Request, db: Session = Depends(get_db), usuario=Depends(inventario_required)):
     p = db.get(Proveedor, proveedor_id)
     if not p:
         return RedirectResponse("/proveedores", status_code=303)
@@ -342,7 +343,7 @@ def isv_excel(anio: str = "", mes: str = "", db: Session = Depends(get_db), usua
 # Reorden de inventario
 # ---------------------------------------------------------------------------
 @router.get("/inventario/reorden")
-def reorden(request: Request, categoria: str = "", db: Session = Depends(get_db), usuario=Depends(solo_admin)):
+def reorden(request: Request, categoria: str = "", db: Session = Depends(get_db), usuario=Depends(inventario_required)):
     filas = M.reorden(db, categoria)
     cats = [c.nombre for c in db.query(Categoria).filter(Categoria.activo == True).order_by(Categoria.nombre).all()]  # noqa: E712
     sin_minimo = db.query(Producto).filter(Producto.estado == "activo", (Producto.stock_minimo == None) | (Producto.stock_minimo <= 0)).count()  # noqa: E711
@@ -354,7 +355,7 @@ def reorden(request: Request, categoria: str = "", db: Session = Depends(get_db)
 
 
 @router.post("/inventario/reorden/solicitud")
-async def reorden_solicitud(request: Request, db: Session = Depends(get_db), usuario=Depends(solo_admin)):
+async def reorden_solicitud(request: Request, db: Session = Depends(get_db), usuario=Depends(inventario_required)):
     from app.utils.compras import crear_solicitud
     form = await request.form()
     elegidos = form.getlist("elegir")

@@ -221,6 +221,8 @@ class Tecnico(Base):
 
 class Cliente(Base):
     __tablename__ = "clientes"
+    # Cartera por área (ver app/utils/areas.py): celulares | computo | ambas.
+    area = Column(String(20), nullable=False, server_default="celulares", index=True)
 
     id = Column(Integer, primary_key=True)
     nombre = Column(String(150), nullable=False, index=True)

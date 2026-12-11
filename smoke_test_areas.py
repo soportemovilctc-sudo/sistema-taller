@@ -207,6 +207,27 @@ n = d.query(ModeloEquipo).join(MarcaEquipo).filter(MarcaEquipo.nombre == "HP", M
 check("(N) no se duplica si se escribe igual con otras mayúsculas", n == 1, str(n))
 d.close()
 
+# Cartera de clientes por área
+d = SessionLocal()
+d.add(Cliente(nombre="SOLO CELULARES", telefono="9911-2233"))
+d.commit(); d.close()
+r = comp.post("/clientes/rapido", data={"nombre": "ANA COMPUTO", "telefono": "88776655"})
+id_ana = r.json()["id"]
+r1, r2 = comp.get("/clientes"), cel.get("/clientes")
+check("(O) Cómputo ve su cliente nuevo y no el de celulares", "ANA COMPUTO" in r1.text and "SOLO CELULARES" not in r1.text)
+check("(O) Celulares no ve el cliente de cómputo", "ANA COMPUTO" not in r2.text and "SOLO CELULARES" in r2.text)
+check("(O) el cliente con órdenes en las dos áreas sale en las dos", "Cliente Areas" in r1.text and "Cliente Areas" in r2.text)
+r = comp.post("/clientes/rapido", data={"nombre": "Repetido", "telefono": "+504 9911 2233"})
+j = r.json()
+d = SessionLocal()
+with sin_filtro_area():
+    n = d.query(Cliente).filter(Cliente.telefono.like("%2233%")).count()
+    c = d.query(Cliente).filter(Cliente.nombre == "SOLO CELULARES").first()
+d.close()
+check("(O) mismo teléfono en la otra área: usa el cliente existente, sin repetir", j.get("ya_existia") and n == 1 and c.area == "ambas", f"{j} n={n} area={c.area}")
+r = adm.get("/clientes")
+check("(O) admin en «Todo» ve toda la cartera", "ANA COMPUTO" in r.text and "SOLO CELULARES" in r.text)
+
 print()
 print("TODO BIEN" if not FALLOS else f"FALLARON {len(FALLOS)}: {FALLOS}")
 sys.exit(1 if FALLOS else 0)

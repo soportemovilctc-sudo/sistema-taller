@@ -27,7 +27,7 @@ Cómo funciona por dentro:
 from contextlib import contextmanager
 from contextvars import ContextVar
 
-from sqlalchemy import event
+from sqlalchemy import event, or_
 from sqlalchemy.orm import Session, with_loader_criteria
 
 AREA_CELULARES = "celulares"
@@ -181,6 +181,26 @@ def _poner_area(session, flush_context, instances):
     for obj in nuevos:
         if getattr(obj, "area", None) not in AREAS:
             obj.area = area_de_registro(session, obj)
+    _actualizar_cartera(session, nuevos)
+
+
+def _actualizar_cartera(session, nuevos):
+    """Clientes: uno nuevo queda en el área en que se registra; y si a un
+    cliente de un área le hacen una orden, venta, cotización o cuenta por
+    cobrar en la otra, pasa a estar en las dos («ambas»)."""
+    from app import models as m
+    for obj in session.new:
+        if isinstance(obj, m.Cliente) and getattr(obj, "area", None) not in AREAS + ("ambas",):
+            obj.area = area_para_crear()
+    for obj in nuevos:
+        if not isinstance(obj, (m.OrdenServicio, m.Venta, m.Cotizacion, m.CuentaPorCobrar)):
+            continue
+        with session.no_autoflush, sin_filtro_area():
+            cliente = obj.__dict__.get("cliente")
+            if cliente is None and getattr(obj, "cliente_id", None):
+                cliente = session.get(m.Cliente, obj.cliente_id)
+        if cliente is not None and getattr(cliente, "area", None) not in (obj.area, "ambas", None):
+            cliente.area = "ambas"
 
 
 def _filtrar_por_area(estado):
@@ -189,10 +209,14 @@ def _filtrar_por_area(estado):
         return
     if estado.execution_options.get("todas_las_areas"):
         return
-    estado.statement = estado.statement.options(*[
+    from app.models import Cliente
+    opciones = [
         with_loader_criteria(modelo, lambda cls: cls.area == area, include_aliases=True)
         for modelo in modelos_con_area()
-    ])
+    ]
+    # Cartera de clientes: los del área y los que están en las dos.
+    opciones.append(with_loader_criteria(Cliente, lambda cls: or_(cls.area == area, cls.area == "ambas"), include_aliases=True))
+    estado.statement = estado.statement.options(*opciones)
 
 
 def registrar_eventos_area() -> None:
@@ -220,3 +244,21 @@ class AreaMiddleware:
             await self.app(scope, receive, send)
         finally:
             restaurar_area(token)
+
+
+def cliente_de_otra_area(db, telefono: str):
+    """Si ya existe un cliente con ese teléfono en la OTRA área, lo devuelve
+    (y lo deja en las dos áreas) para usarlo en vez de crear uno repetido.
+    Compara los últimos 8 dígitos. None si no hay."""
+    from app.models import Cliente
+    digitos = "".join(ch for ch in (telefono or "") if ch.isdigit())[-8:]
+    area = _area.get()
+    if len(digitos) < 7 or area is None:
+        return None
+    with sin_filtro_area():
+        candidatos = db.query(Cliente).filter(Cliente.telefono.like(f"%{digitos[-4:]}%")).all()
+    for c in candidatos:
+        if "".join(ch for ch in (c.telefono or "") if ch.isdigit())[-8:] == digitos and c.area not in (area, "ambas"):
+            c.area = "ambas"
+            return c
+    return None
